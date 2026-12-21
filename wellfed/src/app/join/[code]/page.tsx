@@ -10,7 +10,7 @@ async function FromParams({ params }: { params: PageProps<"/join/[code]">["param
 
 export default function JoinPage({ params }: PageProps<"/join/[code]">) {
   return (
-    <Suspense fallback={<div className="skeleton mx-auto mt-20 h-96 max-w-md" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-canvas px-5 pt-24"><div className="skeleton mx-auto h-[460px] max-w-md" /></div>}>
       <FromParams params={params} />
     </Suspense>
   );

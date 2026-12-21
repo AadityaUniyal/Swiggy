@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/client";
-import { Alert } from "@/components/ui";
+import { Alert, Segmented, Spinner } from "@/components/ui";
 
 const friendly = (m: string) =>
   /invalid login/i.test(m) ? "Wrong email or password."
@@ -37,7 +38,7 @@ export default function AuthForm() {
       if (/already registered/i.test(error.message)) setMode("signin");
       return setMsg({ kind: "err", text: friendly(error.message) });
     }
-    if (!data.session) return setMsg({ kind: "info", text: "Almost there! Check your inbox for a confirmation link, then come back and sign in." });
+    if (!data.session) return setMsg({ kind: "info", text: "Almost there. Check your inbox for a confirmation link, then come back and sign in." });
     router.replace(next);
     router.refresh();
   }
@@ -48,25 +49,19 @@ export default function AuthForm() {
 
   return (
     <div className="w-full max-w-sm animate-rise">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">{mode === "signup" ? "Create your account" : "Welcome back 👋"}</h1>
-      <p className="mt-1 text-muted">{mode === "signup" ? "Students and parents both start here. Takes 30 seconds." : "Sign in to your WellFed account."}</p>
+      <h1 className="font-display text-[30px] font-semibold leading-tight tracking-tight">{mode === "signup" ? "Create your account" : "Welcome back"}</h1>
+      <p className="mt-1.5 text-[15px] text-muted">{mode === "signup" ? "Students and parents both start here. It takes 30 seconds." : "Sign in to your WellFed account."}</p>
 
-      <div className="mt-6 grid grid-cols-2 rounded-2xl bg-white p-1 ring-1 ring-line" role="tablist">
-        {(["signup", "signin"] as const).map((m) => (
-          <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setMsg(null); }}
-            className={`rounded-xl py-2 text-sm font-semibold transition ${mode === m ? "bg-ink text-white" : "text-muted"}`}>
-            {m === "signup" ? "Create account" : "Sign in"}
-          </button>
-        ))}
-      </div>
+      <Segmented className="mt-7" value={mode} onChange={(m) => { setMode(m); setMsg(null); }}
+        options={[{ value: "signup", label: "Create account" }, { value: "signin", label: "Sign in" }]} />
 
       {google && (
         <>
-          <button onClick={withGoogle} className="btn-ghost mt-5 w-full">
+          <button type="button" onClick={withGoogle} className="btn-ghost mt-5 w-full">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
             Continue with Google
           </button>
-          <div className="my-4 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or with email<span className="h-px flex-1 bg-line" /></div>
+          <div className="my-5 flex items-center gap-3 text-xs text-subtle"><span className="h-px flex-1 bg-line" />or with email<span className="h-px flex-1 bg-line" /></div>
         </>
       )}
 
@@ -79,16 +74,22 @@ export default function AuthForm() {
           <label className="label" htmlFor="password">Password</label>
           <div className="relative">
             <input id="password" name="password" type={show ? "text" : "password"} required minLength={8}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"} className="field pr-16" placeholder="8+ characters" />
-            <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">
-              {show ? "Hide" : "Show"}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"} className="field" style={{ paddingRight: 48 }} placeholder="8+ characters" />
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}
+              className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted transition hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+              {show ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
             </button>
           </div>
         </div>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-        <button className="btn w-full" disabled={busy}>{busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}</button>
+        <button className="btn mt-1 w-full" disabled={busy}>
+          {busy ? <><Spinner /> One sec…</> : mode === "signup" ? "Create account" : "Sign in"}
+        </button>
       </form>
-      <p className="mt-6 text-center text-xs text-muted">Your meals stay private. Parents only see what you choose to share.</p>
+      <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-[13px] text-muted">
+        <ShieldCheck className="size-4 shrink-0 text-subtle" aria-hidden />
+        Your meals stay private. Parents only see what you choose to share.
+      </p>
     </div>
   );
 }
