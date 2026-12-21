@@ -400,3 +400,15 @@ begin
   execute 'revoke all on function public.invite_preview(text) from public';
   execute 'grant execute on function public.invite_preview(text) to anon, authenticated';
 end $$;
+
+-- 0003b: meals with unknown healthiness (quick mess log) neither extend nor break a streak.
+create or replace function public._streak(p_family uuid) returns integer
+language sql stable security definer set search_path = ''
+as $$
+  with m as (
+    select healthy, row_number() over (order by created_at desc) as rn
+    from public.ledger where family_id = p_family and kind in ('meal', 'mess') and healthy is not null
+  )
+  select coalesce((select min(rn) - 1 from m where not healthy), (select count(*) from m))::integer
+$$;
+revoke all on function public._streak(uuid) from public, anon, authenticated;

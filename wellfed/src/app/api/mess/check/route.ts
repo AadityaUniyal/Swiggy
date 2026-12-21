@@ -1,0 +1,25 @@
+import { z } from "zod";
+import { auth, rpc, fail } from "@/lib/api";
+import { analyseMess } from "@/lib/mess";
+import { makeTicket } from "@/lib/sign";
+
+export const maxDuration = 60;
+
+const Body = z.object({
+  text: z.string().trim().max(600).optional(),
+  image: z.object({ data: z.string().max(6_000_000), mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]) }).optional(),
+}).refine((b) => b.text || b.image, "Add a photo or type the menu.");
+
+// Read today's mess menu (photo or text) and decide: eat mess, eat + add-on, or order.
+// Returns a signed ticket so the verdict can be logged without the browser editing it.
+export async function POST(req: Request) {
+  const { client, user, error } = await auth();
+  if (error) return error;
+  const me = await rpc<{ profile: { veg: boolean } | null }>(client, "me");
+  if (me.error) return me.error;
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Add a photo or type the menu.");
+  const result = await analyseMess({ ...parsed.data, veg: !!me.data?.profile?.veg });
+  const ticket = makeTicket({ uid: user.id, healthy: result.healthy, score: result.score, items: result.items.slice(0, 8) });
+  return Response.json({ ...result, ticket });
+}
