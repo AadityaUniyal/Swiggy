@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* WellFed theme: warm, homely, trustworthy. Leaf green = care and health,
+   turmeric = warmth of home food, cream = the kitchen table. */
+@theme inline {
+  --color-leaf: #1e7f55;
+  --color-leaf-dark: #145c3d;
+  --color-leaf-soft: #e3f2ea;
+  --color-turmeric: #f4a524;
+  --color-turmeric-soft: #fdefd2;
+  --color-turmeric-ink: #8a5a06;
+  --color-cream: #fff7ec;
+  --color-ink: #17241d;
+  --color-muted: #5e6b63;
+  --color-line: #e8e1d4;
+  --color-berry: #d9475b;
+  --color-berry-soft: #fbe4e7;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.font-display { font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif; }
+.card { @apply rounded-3xl border border-line bg-white p-6 shadow-[0_1px_0_rgba(23,36,29,0.04)]; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-leaf px-5 py-3 font-semibold text-white transition hover:bg-leaf-dark disabled:opacity-50; }
+.btn-warm { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-turmeric px-5 py-3 font-semibold text-ink transition hover:brightness-95 disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-leaf bg-white px-5 py-3 font-semibold text-leaf transition hover:bg-leaf-soft disabled:opacity-50; }
+.field { @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none focus:border-leaf; }
+.label { @apply mb-1 block text-sm font-medium text-muted; }
+.chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold; }

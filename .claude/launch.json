@@ -8,9 +8,9 @@
       "port": 5173
     },
     {
-      "name": "squad-pool",
+      "name": "wellfed",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "squad-pool", "run", "dev"],
+      "runtimeArgs": ["--prefix", "wellfed", "run", "dev"],
       "port": 3000
     }
   ]

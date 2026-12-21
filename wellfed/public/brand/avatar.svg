@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="WellFed avatar">
+  <rect width="512" height="512" fill="#FFF7EC"/>
+  <circle cx="256" cy="256" r="216" fill="#1E7F55"/>
+  <path d="M256 236C184 188 196 112 256 148C316 112 328 188 256 236Z" fill="#F4A524"/>
+  <path d="M88 256H424C424 348.8 348.8 424 256 424C163.2 424 88 348.8 88 256Z" fill="#FFF7EC"/>
+  <path d="M136 300H376" stroke="#1E7F55" stroke-width="18" stroke-linecap="round" opacity=".35"/>
+</svg>
