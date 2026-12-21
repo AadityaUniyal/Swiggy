@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MapPin, Unplug, Zap } from "lucide-react";
 import { Spinner, api } from "@/components/ui";
 import { useApp } from "./app-context";
+import { clearPicks } from "./picks";
 
 type Status = { available: boolean; connected: boolean; address: string | null };
 
@@ -42,7 +43,7 @@ export function SwiggyLink({ next = "/app/order", compact, onChange }: { next?: 
 
   async function disconnect() {
     setBusy(true);
-    try { await api("/api/swiggy/disconnect", {}); toast("Swiggy disconnected"); await load(); onChange?.(); } catch (e) { toast((e as Error).message, "err"); }
+    try { await api("/api/swiggy/disconnect", {}); clearPicks(); toast("Swiggy disconnected"); await load(); onChange?.(); } catch (e) { toast((e as Error).message, "err"); }
     setBusy(false);
   }
 

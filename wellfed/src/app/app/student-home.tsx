@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Camera, HandCoins, Leaf } from "lucide-react";
-import { Bar, Food, Section, Stat, api, useNow } from "@/components/ui";
+import { Bar, Food, Section, Stat, useNow } from "@/components/ui";
 import { ART } from "@/lib/food-art";
 import { daysLeftInMonth, forecast, greeting, inr, safePerDay, shortDate } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
 import { PickCard, nowRequest, useCheckout } from "./checkout";
 import { LedgerRow, cleanNote } from "./parts";
+import { budgetSteps, getPicks } from "./picks";
 
 const todayLine = (now: number) => new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const monthEnd = (now: number) => { const d = new Date(now); return shortDate(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
@@ -57,7 +58,7 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
 
           <TonightCard mess={messToday} />
 
-          {family.balance >= 60 && <Picks family={family} budget={Math.min(family.balance, Math.max(150, Math.min(leftToday || perDay, 400)))} />}
+          {family.balance >= 60 && <Picks family={family} veg={profile.veg} budget={budgetSteps(family.balance).initial} />}
 
           {family.ledger.length > 0 && (
             <Section title="Recent activity" action={<Link href="/app/wallet" className="link">See all</Link>} className="max-lg:order-last">
@@ -178,7 +179,7 @@ function TonightCard({ mess }: { mess?: StudentFamily["ledger"][number] }) {
 }
 
 // A few ready-to-order picks for this time of day, from the same planner as the Order tab.
-function Picks({ family, budget }: { family: StudentFamily; budget: number }) {
+function Picks({ family, veg, budget }: { family: StudentFamily; veg: boolean; budget: number }) {
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [failed, setFailed] = useState(false);
   const req = nowRequest();
@@ -186,9 +187,10 @@ function Picks({ family, budget }: { family: StudentFamily; budget: number }) {
 
   useEffect(() => {
     let live = true;
-    api<PlanResult>("/api/plan", { request: req.text, budget }).then((r) => { if (live) setPlan(r); }, () => { if (live) setFailed(true); });
+    // Same query as Order's "Right now", so opening Order after Home is instant.
+    getPicks({ request: req.text, veg, budget }).then((r) => { if (live) setPlan(r); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [req.text, budget]);
+  }, [req.text, veg, budget]);
 
   if (failed) return null;
   return (

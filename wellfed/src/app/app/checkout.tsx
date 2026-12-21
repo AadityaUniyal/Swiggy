@@ -8,6 +8,7 @@ import { inr } from "@/lib/money";
 import type { Suggestion } from "@/lib/planner";
 import type { StudentFamily } from "@/lib/types";
 import { useApp } from "./app-context";
+import { clearPicks } from "./picks";
 
 // Time-of-day request used when the student hasn't said what they want yet.
 export function nowRequest(now = new Date()) {
@@ -88,6 +89,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
     setBusy(true); setErr(null);
     try {
       const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order", s.ticket ? { ticket: s.ticket } : { item_id: s.id });
+      clearPicks(); // balances and tickets changed
       setConfirm(null);
       setDone({ s, eta: r.eta, ref: r.order_ref, bonus: r.bonus, balance: r.balance });
       if (r.bonus) toast(`5 healthy in a row · +${inr(r.bonus)} bonus`, "party");

@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronDown, Clock, Dumbbell, House, Leaf, Pizza, Search, ShoppingBasket, Thermometer, UtensilsCrossed } from "lucide-react";
-import { Alert, Empty, Spinner, api, type Icon } from "@/components/ui";
+import { Alert, Empty, Spinner, type Icon } from "@/components/ui";
 import { ART } from "@/lib/food-art";
-import { daysLeftInMonth, inr, safePerDay } from "@/lib/money";
+import { inr } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
 import { PickCard, nowRequest, useCheckout } from "../checkout";
+import { MESS_REQUEST, budgetSteps, getPicks, prefetchPicks } from "../picks";
 import { SwiggyLink } from "../swiggy-link";
 
 export type Mood = { key: string; icon: Icon; label: string; text: string };
 export const MOODS: Mood[] = [
-  { key: "mess", icon: UtensilsCrossed, label: "Mess was bad", text: "Mess food was bad tonight, I need a proper filling dinner" },
+  { key: "mess", icon: UtensilsCrossed, label: "Mess was bad", text: MESS_REQUEST },
   { key: "gym", icon: Dumbbell, label: "Gym day", text: "Gym day, need high protein" },
   { key: "home", icon: House, label: "Miss home food", text: "Missing home food, want something like ghar ka khana" },
   { key: "exam", icon: BookOpen, label: "Exam night", text: "Late night exam study, need snacks" },
@@ -25,13 +26,10 @@ export const MOODS: Mood[] = [
 type Query = { mood: string; text: string; veg: boolean; budget: number };
 
 export default function OrderFood({ profile, family, initialMood }: { profile: Profile; family: StudentFamily; initialMood?: Mood }) {
-  const perDay = safePerDay(family.balance, daysLeftInMonth());
-  const maxBudget = Math.max(60, Math.min(family.balance, 1000));
-  const budgets = [...new Set([150, 250, 400].filter((x) => x < maxBudget).concat(maxBudget))];
+  const { perDay, max: maxBudget, steps: budgets, initial } = budgetSteps(family.balance);
   const now = nowRequest();
   const [q, setQ] = useState<Query>({
-    mood: initialMood?.key ?? "now", text: initialMood?.text ?? now.text, veg: profile.veg,
-    budget: budgets.find((x) => x >= Math.min(Math.max(perDay, 150), 400)) ?? maxBudget,
+    mood: initialMood?.key ?? "now", text: initialMood?.text ?? now.text, veg: profile.veg, budget: initial,
   });
   const [search, setSearch] = useState("");
   const [plan, setPlan] = useState<PlanResult | null>(null);
@@ -39,13 +37,14 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
   const [err, setErr] = useState<string | null>(null);
   const [showTrace, setShowTrace] = useState(false);
   const seq = useRef(0);
-  const checkout = useCheckout(family, () => setPlan(null));
+  const checkout = useCheckout(family, () => load(q));
+  const warm = (text: string) => prefetchPicks({ request: text, veg: q.veg, budget: q.budget });
 
   async function load(next: Query) {
     setQ(next); setErr(null); setLoading(true);
     const id = ++seq.current; // ignore answers to older filters
     try {
-      const r = await api<PlanResult>("/api/plan", { request: next.text, veg: next.veg, budget: next.budget });
+      const r = await getPicks({ request: next.text, veg: next.veg, budget: next.budget });
       if (id === seq.current) setPlan(r);
     } catch (e) { if (id === seq.current) setErr((e as Error).message); }
     if (id === seq.current) setLoading(false);
@@ -80,11 +79,11 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
       </form>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Mood">
-        <button role="tab" aria-selected={q.mood === "now"} className={chip(q.mood === "now")} onClick={() => load({ ...q, mood: "now", text: now.text })}>
+        <button role="tab" aria-selected={q.mood === "now"} className={chip(q.mood === "now")} onPointerEnter={() => warm(now.text)} onClick={() => load({ ...q, mood: "now", text: now.text })}>
           <Clock className="size-4" strokeWidth={2.4} aria-hidden />Right now
         </button>
         {MOODS.map((m) => (
-          <button key={m.key} role="tab" aria-selected={q.mood === m.key} className={chip(q.mood === m.key)} onClick={() => load({ ...q, mood: m.key, text: m.text })}>
+          <button key={m.key} role="tab" aria-selected={q.mood === m.key} className={chip(q.mood === m.key)} onPointerEnter={() => warm(m.text)} onClick={() => load({ ...q, mood: m.key, text: m.text })}>
             <m.icon className="size-4" strokeWidth={2.4} aria-hidden />{m.label}
           </button>
         ))}
