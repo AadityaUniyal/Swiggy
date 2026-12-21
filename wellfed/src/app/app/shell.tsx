@@ -3,52 +3,107 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { LogoMark } from "@/components/brand";
+import { House, Inbox, ScanLine, Send, UtensilsCrossed, Users, Wallet } from "lucide-react";
+import { EmojiAvatar, Wordmark } from "@/components/brand";
+import type { Icon } from "@/components/ui";
 import { AppProvider, useApp } from "./app-context";
 
-const TABS = {
+type Tab = { href: string; label: string; icon: Icon; center?: boolean };
+const TABS: Record<"student" | "parent", Tab[]> = {
   student: [
-    { href: "/app", label: "Home", icon: "🏠" },
-    { href: "/app/eat", label: "Eat", icon: "🍛" },
-    { href: "/app/wallet", label: "Wallet", icon: "👛" },
-    { href: "/app/family", label: "Family", icon: "💛" },
-    { href: "/app/me", label: "Me", icon: "🙂" },
+    { href: "/app", label: "Home", icon: House },
+    { href: "/app/order", label: "Order", icon: UtensilsCrossed },
+    { href: "/app/scan", label: "Scan mess", icon: ScanLine, center: true },
+    { href: "/app/wallet", label: "Wallet", icon: Wallet },
+    { href: "/app/family", label: "Family", icon: Users },
   ],
   parent: [
-    { href: "/app", label: "Home", icon: "🏠" },
-    { href: "/app/pay", label: "Send", icon: "💸" },
-    { href: "/app/requests", label: "Requests", icon: "📨" },
-    { href: "/app/me", label: "Me", icon: "🙂" },
+    { href: "/app", label: "Home", icon: House },
+    { href: "/app/pay", label: "Send money", icon: Send },
+    { href: "/app/requests", label: "Requests", icon: Inbox },
   ],
 };
+
+const isActive = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
 function Frame({ children }: { children: ReactNode }) {
   const { me } = useApp();
   const path = usePathname();
-  const tabs = me?.profile ? TABS[me.profile.role] : [];
-  const pending = me?.profile?.role === "parent" ? (me.families ?? []).flatMap((f) => f.requests).filter((r) => r.status === "pending").length : 0;
+  const p = me?.profile;
+  const tabs = p ? TABS[p.role] : [];
+  const pending = p?.role === "parent" ? (me?.families ?? []).flatMap((f) => f.requests).filter((r) => r.status === "pending").length : 0;
+  const badge = (t: Tab) => t.href === "/app/requests" && pending > 0
+    ? <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[11px] font-semibold text-white">{pending}</span> : null;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-cream/85 px-5 py-3 backdrop-blur">
-        <Link href="/app" className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight" aria-label="WellFed home">
-          <LogoMark size={28} /><span>Well<span className="text-leaf">Fed</span></span>
-        </Link>
-        <span className="chip bg-white text-muted ring-1 ring-line">{me?.profile ? (me.profile.role === "student" ? "Student" : "Parent") : "…"}</span>
+    <div className="min-h-dvh">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-4 py-5 lg:flex">
+        <Link href="/app" className="px-2" aria-label="WellFed home"><Wordmark size={28} /></Link>
+        <nav className="mt-8 grid gap-1" aria-label="Main">
+          {tabs.map((t) => {
+            const on = isActive(path, t.href);
+            return (
+              <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
+                className={`flex h-10 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition ${on ? "bg-accent-soft text-accent-ink" : "text-ink-2 hover:bg-sunken"}`}>
+                <t.icon className="size-[18px]" strokeWidth={on ? 2.2 : 1.8} aria-hidden />
+                <span className="flex-1">{t.label}</span>
+                {badge(t)}
+              </Link>
+            );
+          })}
+        </nav>
+        {p && (
+          <Link href="/app/me" className={`mt-auto flex items-center gap-3 rounded-xl p-2 transition hover:bg-sunken ${isActive(path, "/app/me") ? "bg-sunken" : ""}`}>
+            <EmojiAvatar emoji={p.avatar} size={36} />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{p.full_name}</span>
+              <span className="block text-xs text-muted">{p.role === "student" ? "Student" : "Parent"} · Settings</span>
+            </span>
+          </Link>
+        )}
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-canvas/85 px-5 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md lg:hidden">
+        <Link href="/app" aria-label="WellFed home"><Wordmark size={26} /></Link>
+        {p && (
+          <Link href="/app/me" aria-label="Your profile and settings" className="rounded-full ring-offset-2 ring-offset-canvas transition active:scale-95">
+            <EmojiAvatar emoji={p.avatar} size={34} />
+          </Link>
+        )}
       </header>
-      <main className="flex-1 px-4 pb-28 pt-1">{me ? children : <Loading />}</main>
+
+      <main className="lg:pl-64">
+        <div className="mx-auto w-full max-w-lg px-4 pb-32 pt-2 lg:max-w-4xl lg:px-10 lg:pb-16 lg:pt-10">
+          {me ? children : <Loading />}
+        </div>
+      </main>
+
+      {/* Mobile tab bar */}
       {tabs.length > 0 && (
-        <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-3" aria-label="Main">
-          <div className="mb-2 flex justify-around rounded-[1.75rem] border border-line bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(23,36,29,0.12)] backdrop-blur">
+        <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md lg:hidden" aria-label="Main">
+          <div className="mx-auto flex max-w-lg items-end justify-around px-2 pt-1.5">
             {tabs.map((t) => {
-              const active = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
+              const on = isActive(path, t.href);
+              if (t.center) {
+                return (
+                  <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} aria-label={t.label}
+                    className="-mt-6 flex flex-1 flex-col items-center gap-1 text-[11px] font-medium text-muted">
+                    <span className={`grid size-14 place-items-center rounded-full bg-accent text-white shadow-[0_8px_20px_rgba(59,59,245,0.35)] ring-4 ring-surface transition active:scale-95 ${on ? "bg-accent-hover" : ""}`}>
+                      <t.icon className="size-6" strokeWidth={2} aria-hidden />
+                    </span>
+                    <span className={on ? "text-accent-ink" : ""}>Scan</span>
+                  </Link>
+                );
+              }
               return (
-                <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined}
-                  className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold transition tap ${active ? "bg-leaf-soft text-leaf-dark" : "text-muted"}`}>
-                  <span className={`text-xl transition ${active ? "scale-110" : "grayscale-[60%]"}`}>{t.icon}</span>
-                  {t.label}
-                  {t.href === "/app/requests" && pending > 0 && (
-                    <span className="absolute right-3 top-1 grid size-5 place-items-center rounded-full bg-berry text-[10px] text-white">{pending}</span>
+                <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
+                  className={`relative flex flex-1 flex-col items-center gap-1 py-1.5 text-[11px] font-medium transition active:scale-95 ${on ? "text-accent" : "text-muted"}`}>
+                  <t.icon className="size-[22px]" strokeWidth={on ? 2.2 : 1.7} aria-hidden />
+                  {t.label === "Send money" ? "Send" : t.label}
+                  {pending > 0 && t.href === "/app/requests" && (
+                    <span className="num absolute right-[calc(50%-20px)] top-0 grid h-4 min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{pending}</span>
                   )}
                 </Link>
               );
@@ -63,7 +118,7 @@ function Frame({ children }: { children: ReactNode }) {
 function Loading() {
   return (
     <div className="grid gap-4 pt-2" aria-busy="true" aria-label="Loading">
-      <div className="skeleton h-44" /><div className="skeleton h-28" /><div className="skeleton h-40" />
+      <div className="skeleton h-8 w-48" /><div className="skeleton h-44" /><div className="skeleton h-24" /><div className="skeleton h-56" />
     </div>
   );
 }

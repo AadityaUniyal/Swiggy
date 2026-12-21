@@ -58,7 +58,8 @@ export function timeAgo(iso: string, now = Date.now()) {
 
 export const shortDate = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
-export function greeting(now = new Date()) {
+export function greeting(now = new Date(), role: "student" | "parent" = "student") {
   const h = ist(now).getHours();
+  if (role === "parent") return h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Late-night hunger";
 }
