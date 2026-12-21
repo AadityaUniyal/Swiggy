@@ -88,7 +88,7 @@ export default function AuthForm() {
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <button className="btn w-full" disabled={busy}>{busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}</button>
       </form>
-      <p className="mt-6 text-center text-xs text-muted">By continuing you agree to use WellFed for food. Payments in this prototype are simulated.</p>
+      <p className="mt-6 text-center text-xs text-muted">Your meals stay private. Parents only see what you choose to share.</p>
     </div>
   );
 }

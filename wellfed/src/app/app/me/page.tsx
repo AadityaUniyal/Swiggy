@@ -79,8 +79,9 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
         {dirty && <button className="btn" disabled={busy || !name.trim()} onClick={save}>{busy ? "Saving…" : "Save changes"}</button>}
       </div>
       <div className="card grid gap-2 text-sm text-muted">
-        <b className="text-ink">About this prototype</b>
-        <p>WellFed is a student project for Swiggy&apos;s Food for Thought challenge. Payments are simulated and restaurants are demo data; orders go through a stand-in for Swiggy&apos;s MCP tools.</p>
+        <b className="text-ink">About WellFed</b>
+        <p>Your meals stay yours: parents only see the numbers you switch on in Family. Payments are in test mode while we launch, so no real money moves yet.</p>
+        <p className="text-xs">WellFed v1.0 · Made in Dehradun</p>
       </div>
       <button className="btn-ghost text-berry" onClick={signOut}>Sign out</button>
     </div>

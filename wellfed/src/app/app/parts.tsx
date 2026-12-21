@@ -92,7 +92,7 @@ export function PaySheet({ open, onClose, familyId, kind, amount: initial, note:
         <div className="grid justify-items-center gap-3 py-4 text-center">
           <div className="animate-pop grid size-20 place-items-center rounded-full bg-leaf text-4xl text-white">✓</div>
           <div className="font-display text-3xl font-extrabold">{inr(amount)}</div>
-          <p className="text-sm text-muted">Added to the food allowance. Ref {ref} (demo payment, no real money moved).</p>
+          <p className="text-sm text-muted">Added to the food allowance. Ref {ref} · test mode, no real money moved.</p>
           <button className="btn mt-2 w-full" onClick={close}>Done</button>
         </div>
       ) : (
@@ -121,7 +121,7 @@ export function PaySheet({ open, onClose, familyId, kind, amount: initial, note:
           <button className="btn w-full" disabled={stage === "paying" || amount < 50 || amount > 30000} onClick={pay}>
             {stage === "paying" ? <><span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Processing UPI…</> : `Pay ${inr(amount)} with UPI`}
           </button>
-          <p className="text-center text-[11px] text-muted">Demo payment · no real money moves in this prototype</p>
+          <p className="text-center text-[11px] text-muted">Test mode · no real money moves yet</p>
         </div>
       )}
     </Sheet>

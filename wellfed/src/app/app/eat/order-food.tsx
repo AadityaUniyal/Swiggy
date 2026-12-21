@@ -153,7 +153,7 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
             </div>
             {confirm.healthy && family.healthy_bonus > 0 && <p className="text-sm text-leaf">💚 Counts toward your healthy streak bonus.</p>}
             <button className="btn w-full" disabled={!!busy} onClick={() => order(confirm)}>{busy ? "Placing order…" : `Pay ${inr(confirm.total)} from allowance`}</button>
-            <p className="text-center text-[11px] text-muted">Order placed through Swiggy MCP (simulated in this prototype)</p>
+            <p className="text-center text-[11px] text-muted">Placed with Swiggy · test mode, no real order yet</p>
           </div>
         )}
       </Sheet>

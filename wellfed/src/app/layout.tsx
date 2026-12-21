@@ -9,7 +9,7 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 export const metadata: Metadata = {
   title: { default: "WellFed · parents fund it, students eat well", template: "%s · WellFed" },
   description: "A monthly food allowance from parents to hostel students, spent on Swiggy, with an AI mess-menu check and privacy-first weekly check-ins.",
-  robots: { index: false, follow: false }, // competition prototype, not public yet
+  robots: { index: false, follow: false }, // not public yet: keep out of search engines until launch
   applicationName: "WellFed",
 };
 
