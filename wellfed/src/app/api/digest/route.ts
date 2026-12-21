@@ -5,7 +5,7 @@ import { daysLeftInMonth } from "@/lib/money";
 
 type ParentFamily = {
   id: string; monthly_allowance: number | null; student: { full_name: string }; week_meals: number | null; week_mess: number | null;
-  week_healthy_pct: number | null; streak: number | null; balance: number | null;
+  week_healthy_pct: number | null; streak: number | null; balance: number | null; month_funded: number | null;
 };
 
 // The parent's weekly note, written from shared aggregates only.
@@ -20,6 +20,6 @@ export async function POST(req: Request) {
   if (!f) return fail("Not your family.", 403);
   return Response.json(await weeklyNote({
     student: f.student.full_name.split(" ")[0], parent: me.data!.profile.full_name, meals: f.week_meals, mess: f.week_mess,
-    healthyPct: f.week_healthy_pct, streak: f.streak, balance: f.balance, daysLeft: daysLeftInMonth(), allowance: f.monthly_allowance,
+    healthyPct: f.week_healthy_pct, streak: f.streak, balance: f.balance, daysLeft: daysLeftInMonth(), allowance: f.monthly_allowance, funded: f.month_funded ?? 0,
   }));
 }
