@@ -18,7 +18,7 @@ export const MessVerdict = z.object({
   reason: z.string(),
   addon: z.string().optional(),
 });
-export type MessResult = z.infer<typeof MessVerdict> & { engine: string; addon_item?: { id: string; name: string; total: number } };
+export type MessResult = z.infer<typeof MessVerdict> & { engine: string; addon_item?: { id: string; name: string; total: number }; needs_ocr?: boolean };
 
 // Rough protein weight per dish. A thin dal barely counts; paneer, eggs or chicken do.
 const STRONG_PROTEIN = /\b(rajma|chole|chana|paneer|egg|eggs|anda|chicken|fish|mutton|soya|soyabean|tofu|sprouts|lobia)\b/i;
@@ -59,6 +59,20 @@ function rules(text: string): MessResult {
   };
 }
 
+// Words that mark a line of OCR text as a dish (anything else on a menu board is noise).
+const FOOD_WORDS = /\b(poha|idli|dosa|upma|khichdi|biryani|pulao|kheer|sambar|chutney|pickle|achar|rasam|dalia|paneer|kadai|korma|veg|thali|bhaji|pav|chana|kofta|manchurian|chowmein|soup|sevai)\b/i;
+
+// Keep only the dish names from text read off a menu photo.
+export function cleanOcr(raw: string) {
+  return raw
+    .split(/[\n,;|]+/)
+    .map((l) => l.toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 3 && l.length <= 40)
+    .filter((l) => [STRONG_PROTEIN, LIGHT_PROTEIN, VEG, CARB, FRESH, JUNK, FOOD_WORDS].some((re) => re.test(l)))
+    .slice(0, 10)
+    .join(", ");
+}
+
 // Cheapest healthy-ish add-on to pair with an average mess meal.
 function pickAddon(veg: boolean) {
   const m = allItems()
@@ -67,7 +81,7 @@ function pickAddon(veg: boolean) {
   return m ? { id: m.id, name: m.name, total: m.price + DELIVERY_FEE[m.server] } : undefined;
 }
 
-export async function analyseMess(input: { text?: string; image?: { data: string; mediaType: string }; veg: boolean }): Promise<MessResult> {
+export async function analyseMess(input: { text?: string; ocr?: string; image?: { data: string; mediaType: string }; veg: boolean }): Promise<MessResult> {
   const system =
     "You judge an Indian college hostel mess meal for a student. Read the menu (from the photo or text), list the dishes, " +
     "score the meal 1-10 for nutrition and satisfaction, rate protein, and decide: 'eat' (good, eat mess and save money), " +
@@ -84,7 +98,7 @@ export async function analyseMess(input: { text?: string; image?: { data: string
           content: input.image
             ? [{ type: "text", text: `Today's mess menu photo. ${input.text ? `Student note: ${input.text}` : ""}` },
                { type: "image", image: input.image.data, mediaType: input.image.mediaType }]
-            : [{ type: "text", text: `Today's mess menu: ${input.text}` }],
+            : [{ type: "text", text: `Today's mess menu: ${[input.text, input.ocr && `(text read off a photo of the menu board, may contain OCR errors) ${input.ocr.slice(0, 1500)}`].filter(Boolean).join(" ")}` }],
         }],
         output: Output.object({ schema: MessVerdict }),
       });
@@ -92,10 +106,16 @@ export async function analyseMess(input: { text?: string; image?: { data: string
     },
     { vision: !!input.image },
   );
+  // No vision AI and nothing read off the photo yet: ask the phone to read it (on-device OCR) and send the text.
+  if (!ai && input.image && input.ocr === undefined && !input.text) {
+    return { items: [], score: 1, protein: "low", healthy: false, verdict: "skip", reason: "", engine: "WellFed", needs_ocr: true };
+  }
+  // No AI available: score the typed menu plus whatever the phone read off the photo.
+  const fallbackText = [input.text, input.ocr && cleanOcr(input.ocr)].filter(Boolean).join(", ");
   const base: MessResult = ai
     ? { ...ai.value, reason: ai.value.reason.slice(0, 160), engine: ai.engine }
-    : input.text
-      ? rules(input.text)
-      : { items: [], score: 1, protein: "low", healthy: false, verdict: "skip", reason: "Couldn't read the photo. Type the menu instead.", engine: "WellFed rules" };
+    : fallbackText
+      ? rules(fallbackText)
+      : { items: [], score: 1, protein: "low", healthy: false, verdict: "skip", reason: "Couldn't make out the dishes in that photo. Try a closer, straight-on shot or type the menu.", engine: "WellFed rules" };
   return { ...base, addon_item: base.verdict === "eat_plus" ? pickAddon(input.veg) : undefined };
 }
