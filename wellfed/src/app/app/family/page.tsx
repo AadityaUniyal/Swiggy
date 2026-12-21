@@ -2,12 +2,12 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Check, Copy, Gift, Heart, Leaf, MessageCircle, PartyPopper, Send, ShieldCheck, Trophy, Users, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import { EmojiAvatar } from "@/components/brand";
-import { Alert, Empty, Toggle, api } from "@/components/ui";
+import { Alert, Empty, IconTile, PageHeader, Section, Spinner, Stat, Toggle, api } from "@/components/ui";
 import { inr, timeAgo } from "@/lib/money";
 import type { Sharing, StudentFamily } from "@/lib/types";
 import { useApp } from "../app-context";
-import { Section, Tile } from "../parts";
 
 export default function FamilyPage() {
   return <Suspense><Family /></Suspense>;
@@ -17,47 +17,55 @@ function Family() {
   const { me } = useApp();
   const welcome = useSearchParams().get("welcome") === "1";
   const f = me?.family;
-  if (!f || !me?.profile) return <Empty emoji="💛" title="Family is for students" body="Parents see their child on the Home tab." />;
+  if (!f || !me?.profile) return <Empty icon={Users} title="Family is for students" body="Parents see their child on the Home tab." />;
   const first = me.profile.full_name.split(" ")[0];
+  const parentName = f.parent?.full_name.split(" ")[0] ?? "your parent";
   const notes = f.ledger.filter((e) => (e.kind === "treat" || e.kind === "topup" || e.kind === "bonus") && e.note);
 
   return (
-    <div className="grid gap-6 pt-2">
+    <div className="grid gap-6">
       {welcome && !f.parent ? (
-        <div className="animate-pop text-center">
-          <div className="text-5xl">🎉</div>
-          <h1 className="mt-2 font-display text-3xl font-extrabold">You&apos;re in, {first}!</h1>
-          <p className="text-muted">One last step: invite a parent to fund your food allowance.</p>
+        <div className="animate-rise grid justify-items-start gap-3">
+          <span className="grid size-12 place-items-center rounded-full bg-accent text-white"><PartyPopper className="size-6" strokeWidth={1.9} /></span>
+          <PageHeader title={`You're in, ${first}`} sub="One last step: invite a parent to fund your food allowance." />
         </div>
-      ) : <h1 className="font-display text-3xl font-extrabold tracking-tight">Family</h1>}
+      ) : <PageHeader title="Family" sub="Who funds your food, and what they can see." />}
 
-      {f.parent ? (
-        <div className="card flex items-center gap-4">
-          <EmojiAvatar emoji={f.parent.avatar} role="parent" size={56} />
-          <div>
-            <div className="font-display text-lg font-bold">{f.parent.full_name}</div>
-            <div className="text-sm text-muted">
-              Funds your allowance{f.monthly_allowance ? ` · ${inr(f.monthly_allowance)}/month` : ""}
-              {f.healthy_bonus > 0 ? ` · ${inr(f.healthy_bonus)} per 5 healthy meals` : ""}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-6">
+          {f.parent ? (
+            <div className="card flex items-center gap-4 p-5">
+              <EmojiAvatar emoji={f.parent.avatar} size={52} />
+              <div className="min-w-0">
+                <div className="font-display text-lg font-semibold tracking-tight">{f.parent.full_name}</div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <span className="chip bg-accent-soft text-accent-ink">Funds your allowance</span>
+                  {f.monthly_allowance ? <span className="chip num bg-sunken text-ink-2">{inr(f.monthly_allowance)}/month</span> : null}
+                  {f.healthy_bonus > 0 && <span className="chip num bg-ok-soft text-[#0b6b35]">{inr(f.healthy_bonus)} per 5 healthy meals</span>}
+                </div>
+              </div>
             </div>
-          </div>
+          ) : <InviteCard first={first} active={f.invite_active} />}
+
+          {notes.length > 0 && (
+            <Section title="Notes from home">
+              <ul className="group-list">
+                {notes.slice(0, 6).map((n) => (
+                  <li key={n.id} className="flex items-start gap-3 px-4 py-3">
+                    <IconTile icon={n.kind === "bonus" ? Trophy : n.kind === "treat" ? Gift : Heart} tone={n.kind === "bonus" ? "ok" : "accent"} />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-medium">“{n.note}”</span>
+                      <span className="num block text-[13px] text-muted">+{inr(n.amount)} · {timeAgo(n.created_at)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
         </div>
-      ) : <InviteCard first={first} active={f.invite_active} />}
 
-      <SharingCard f={f} parentName={f.parent?.full_name.split(" ")[0] ?? "your parent"} />
-
-      {notes.length > 0 && (
-        <Section title="Notes from home 💌">
-          <ul className="grid gap-2">
-            {notes.slice(0, 6).map((n) => (
-              <li key={n.id} className="card flex items-start gap-3 py-4">
-                <span className="text-2xl">{n.kind === "bonus" ? "🏆" : n.kind === "treat" ? "🍰" : "💛"}</span>
-                <span className="text-sm"><span className="font-semibold">“{n.note}”</span><br /><span className="text-xs text-muted">+{inr(n.amount)} · {timeAgo(n.created_at)}</span></span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+        <SharingCard f={f} parentName={parentName} />
+      </div>
     </div>
   );
 }
@@ -74,34 +82,40 @@ function InviteCard({ first, active }: { first: string; active: boolean }) {
     setBusy(false);
   }
   const link = code ? `${location.origin}/join/${code}` : "";
-  const text = `Hi! I'm using WellFed for my food money at college 🍛 You can set my monthly food allowance here and get a weekly check-in (how many meals and how healthy, not what I order). Code: ${code} · ${link}`;
+  const text = `Hi! I'm using WellFed for my food money at college. You can set my monthly food allowance here and get a weekly check-in (how many meals and how healthy, not what I order). Code: ${code} · ${link}`;
 
   return (
-    <div className="card grid gap-4 border-turmeric bg-gradient-to-br from-turmeric-soft to-white">
-      <div className="flex items-center gap-3">
-        <span className="text-4xl">📲</span>
+    <div className="card grid gap-5 p-6">
+      <div className="flex items-start gap-3">
+        <IconTile icon={Send} tone="accent" size={44} />
         <div>
-          <h2 className="font-display text-xl font-bold">Invite your parent</h2>
-          <p className="text-sm text-muted">They open the link, set your allowance and pay by UPI. No app download.</p>
+          <h2 className="font-display text-lg font-semibold tracking-tight">Invite your parent</h2>
+          <p className="mt-0.5 text-sm text-muted">They open the link, set your allowance and pay by UPI. No app download needed.</p>
         </div>
       </div>
       {code ? (
         <>
-          <div className="rounded-2xl bg-white p-4 text-center ring-1 ring-line">
-            <div className="text-xs text-muted">Invite code · valid 7 days, works once</div>
-            <div className="mt-1 font-mono text-3xl font-bold tracking-[0.3em]">{code}</div>
+          <div className="rounded-xl bg-sunken p-4 text-center">
+            <div className="text-xs text-muted">Invite code · valid for 7 days, works once</div>
+            <div className="mt-1.5 font-mono text-[28px] font-semibold tracking-[0.25em] text-ink">{code}</div>
           </div>
-          <a className="btn bg-[#1faa59] hover:bg-[#178a48]" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Send on WhatsApp</a>
-          <button className="btn-ghost" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); }}>{copied ? "Link copied ✓" : "Copy invite link"}</button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <a className="btn bg-[#1fa855] hover:bg-[#188a45]" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+              <MessageCircle className="size-[18px]" aria-hidden />Send on WhatsApp
+            </a>
+            <button className="btn-ghost" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); }}>
+              {copied ? <><Check className="size-[18px] text-ok" aria-hidden />Link copied</> : <><Copy className="size-[18px]" aria-hidden />Copy invite link</>}
+            </button>
+          </div>
         </>
       ) : (
         <>
           {active && <p className="text-xs text-muted">You already have an active invite. Making a new one cancels the old code.</p>}
-          <button className="btn" disabled={busy} onClick={create}>{busy ? "Creating…" : "Create invite"}</button>
+          <button className="btn" disabled={busy} onClick={create}>{busy ? <><Spinner /> Creating…</> : "Create invite"}</button>
         </>
       )}
       {err && <Alert kind="err">{err}</Alert>}
-      <p className="text-xs text-muted">Keep the code between you and your parent, {first}.</p>
+      <p className="text-xs text-subtle">Keep the code between you and your parent, {first}.</p>
     </div>
   );
 }
@@ -109,26 +123,32 @@ function InviteCard({ first, active }: { first: string; active: boolean }) {
 function SharingCard({ f, parentName }: { f: StudentFamily; parentName: string }) {
   const { refresh, toast } = useApp();
   const [busy, setBusy] = useState(false);
+  const Name = parentName[0].toUpperCase() + parentName.slice(1);
   async function set(k: keyof Sharing, v: boolean) {
     setBusy(true);
-    try { await api("/api/sharing", { ...f.sharing, [k]: v }); await refresh(); toast(v ? `${parentName[0].toUpperCase() + parentName.slice(1)} can see this now` : `Hidden from ${parentName} 🔒`); }
+    try { await api("/api/sharing", { ...f.sharing, [k]: v }); await refresh(); toast(v ? `${Name} can see this now` : `Hidden from ${parentName}`); }
     catch (e) { toast((e as Error).message, "err"); }
     setBusy(false);
   }
   const healthyPct = f.week.meals ? Math.round((100 * f.week.healthy) / f.week.meals) : null;
   return (
-    <Section title={`What ${parentName} sees`}>
-      <div className="card grid gap-3">
-        <p className="text-sm text-muted">Never what you ordered or where from. Never your location. You choose the rest.</p>
-        <Toggle checked={f.sharing.meals} disabled={busy} onChange={(v) => set("meals", v)} label="Meals this week" hint="How many times you ate (mess + orders)" />
-        <Toggle checked={f.sharing.healthy} disabled={busy} onChange={(v) => set("healthy", v)} label="Healthy %" hint="Share of healthy meals, and your streak" />
-        <Toggle checked={f.sharing.balance} disabled={busy} onChange={(v) => set("balance", v)} label="Money left" hint="So they know when to top up" />
-        <div className="mt-1 rounded-3xl bg-cream p-3">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Preview of {`${parentName}'s`} screen</div>
-          <div className="grid grid-cols-3 gap-2">
-            <Tile value={f.week.meals} label="meals" tone="leaf" locked={!f.sharing.meals} />
-            <Tile value={healthyPct == null ? "–" : `${healthyPct}%`} label="healthy" tone="turmeric" locked={!f.sharing.healthy} />
-            <Tile value={inr(f.balance)} label="left" tone="sky" locked={!f.sharing.balance} />
+    <Section title={`What ${parentName} can see`}>
+      <div className="grid gap-3">
+        <div className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-ink">
+          <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden />
+          <span>Never what you ordered, where from, or where you are. You choose the rest.</span>
+        </div>
+        <div className="group-list">
+          <Toggle bare icon={UtensilsCrossed} checked={f.sharing.meals} disabled={busy} onChange={(v) => set("meals", v)} label="Meals this week" hint="How many times you ate, mess and orders" />
+          <Toggle bare icon={Leaf} checked={f.sharing.healthy} disabled={busy} onChange={(v) => set("healthy", v)} label="Healthy share" hint="Percent of healthy meals, and your streak" />
+          <Toggle bare icon={WalletMinimal} checked={f.sharing.balance} disabled={busy} onChange={(v) => set("balance", v)} label="Money left" hint="So they know when to top up" />
+        </div>
+        <div className="mt-2 px-1 text-xs font-medium text-muted">Preview of {`${parentName}'s`} screen</div>
+        <div className="card overflow-hidden p-0">
+          <div className="grid grid-cols-3 divide-x divide-line">
+            <Stat label="Meals" value={f.week.meals} locked={!f.sharing.meals} />
+            <Stat label="Healthy" value={healthyPct == null ? "–" : `${healthyPct}%`} locked={!f.sharing.healthy} />
+            <Stat label="Left" value={inr(f.balance)} locked={!f.sharing.balance} />
           </div>
         </div>
       </div>
