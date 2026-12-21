@@ -38,7 +38,7 @@ const EST: [RegExp, number, number][] = [
   [/soya/, 520, 28], [/paneer/, 660, 24], [/thali/, 720, 20], [/rajma|chole|dal|kadhi/, 620, 18],
   [/salad|sprout/, 400, 15], [/paratha|kulcha/, 620, 13], [/roll|wrap/, 560, 17],
 ];
-const JUNK = /fried|fries|burger|pizza|crispy|pakora|samosa|chips|cola|coke|pepsi|pastry|cake|brownie|shake|ice cream|kachori|bhature|nachos/;
+const JUNK = /fried|fries|burger|pizza|crispy|pakora|samosa|chips|cola|coke|pepsi|pastry|parcel|puff|sour cream|cake|brownie|waffle|chocolate|shake|ice cream|kachori|bhature|nachos|cheese burst/;
 const GOOD_GROCERY = /fruit|banana|apple|orange|curd|dahi|paneer|egg|milk|oats|makhana|peanut|sprout|tofu|chana|dal|yogurt/;
 
 function estimate(name: string) {
@@ -49,7 +49,11 @@ function estimate(name: string) {
 
 // Some Swiggy APIs return paise; a ₹50,000 plate of rajma is not real.
 const rupees = (p?: number) => (p == null ? null : Math.round(p > 5000 ? p / 100 : p));
-const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : undefined);
+// Swiggy's image CDN resizes on request: ask for a small thumbnail, not the 1,400 px original.
+const thumb = (u?: string) => {
+  if (!u || !/^https:\/\//.test(u)) return undefined;
+  return u.includes("/image/upload/") && !/\/image\/upload\/[a-z]{1,2}_/.test(u) ? u.replace("/image/upload/", "/image/upload/fl_lossy,f_auto,q_auto,w_240,h_240,c_fill/") : u;
+};
 
 export async function planLive(input: PlanInput, link: SwiggyLink, uid: string): Promise<PlanResult> {
   const text = input.request.toLowerCase();
@@ -68,7 +72,13 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
   const firstErr = results.find((r) => r.status === "rejected");
   if (results.every((r) => r.status === "rejected") && firstErr?.status === "rejected") throw firstErr.reason;
 
-  const words = (input.dislikes ?? "").toLowerCase().split(/[,;/]+|\band\b/).map((w) => w.trim()).filter((w) => w.length > 2);
+  // Dislikes from the profile, plus "not spicy" / "no onion" style words in the request.
+  const negated = [...text.matchAll(/\b(?:not|no|without)\s+([a-z]{3,})/g)].map((m) => m[1]);
+  const words = [...(input.dislikes ?? "").toLowerCase().split(/[,;/]+|\band\b/).map((w) => w.trim()).filter((w) => w.length > 2), ...negated];
+  // For a treat, the craving itself matters more than nutrition.
+  const craving = /\b(crav\w*|treat|cheat|party)\b/.test(text);
+  const named = [...foodQ, ...imQ].flatMap((q) => q.split(/\s+/)).filter((w) => w.length > 3);
+  const healthW = craving ? 0.5 : 3;
   const pool: (Suggestion & { score: number; shop: string })[] = [];
   const seen = new Set<string>();
 
@@ -84,8 +94,8 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
       pool.push({
         id: key, name: it.name, vendor: it.restaurant_name ?? "Swiggy restaurant", server: "food", price, fee: DELIVERY_FEE.food, total: price + DELIVERY_FEE.food,
         veg: it.isVeg ?? false, kcal: e.kcal, protein: e.protein, eta: 0, healthy: e.healthy, why: "",
-        image: https(it.imageUrl), rating: Number(it.rating) || undefined, live: true,
-        score: (e.healthy ? 3 : 0) + (it.isBestseller ? 1 : 0) + (Number(it.rating) || 3.8) - price / 250, shop: String(it.restaurant_id ?? it.restaurant_name),
+        image: thumb(it.imageUrl), rating: Number(it.rating) || undefined, live: true,
+        score: (e.healthy ? healthW : 0) + (named.some((w) => it.name.toLowerCase().includes(w)) ? 2 : 0) + (it.isBestseller ? 1 : 0) + (Number(it.rating) || 3.8) - price / 250, shop: String(it.restaurant_id ?? it.restaurant_name),
       });
     }
     for (const p of (r.value as { products?: Product[] }).products ?? []) {
@@ -101,16 +111,21 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
       pool.push({
         id: key, name, vendor: "Instamart", server: "instamart", price, fee: DELIVERY_FEE.instamart, total: price + DELIVERY_FEE.instamart,
         why: "", veg, kcal: 0, protein: 0, eta: v.sla?.unit && /min/i.test(v.sla.unit) ? Number(v.sla.value) || 0 : 0, healthy,
-        image: https(v.imageUrl), live: true, score: (healthy ? 3 : 0) + 3.8 - price / 250, shop: `im-${key}`,
+        image: thumb(v.imageUrl), live: true, score: (healthy ? healthW : 0) + (named.some((w) => p.displayName.toLowerCase().includes(w)) ? 2 : 0) + 3.8 - price / 250, shop: `im-${(p.brand || p.displayName.split(" ")[0]).toLowerCase()}`,
       });
     }
   }
 
   const label = intents[0]?.label ?? `“${typed}”`;
   const fits = pool.filter((x) => x.total <= input.budget && !words.some((w) => x.name.toLowerCase().includes(w))).sort((a, b) => b.score - a.score);
-  // Three picks from three different places when possible.
+  // Three picks from three different places when possible, and at most one
+  // Instamart pack when there is real food to show too.
+  const hasFood = fits.some((x) => x.server === "food");
+  const ok = (x: (typeof fits)[number], picked: typeof fits) =>
+    !(hasFood && x.server === "instamart" && picked.some((p) => p.server === "instamart"));
   const picked: typeof fits = [];
-  for (const x of fits) if (picked.length < 3 && !picked.some((p) => p.shop === x.shop)) picked.push(x);
+  for (const x of fits) if (picked.length < 3 && ok(x, picked) && !picked.some((p) => p.shop === x.shop)) picked.push(x);
+  for (const x of fits) if (picked.length < 3 && ok(x, picked) && !picked.includes(x)) picked.push(x);
   for (const x of fits) if (picked.length < 3 && !picked.includes(x)) picked.push(x);
 
   const suggestions: Suggestion[] = picked.map((p) => {
@@ -128,7 +143,7 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
 
   return {
     suggestions,
-    note: suggestions.length ? `Real dishes near ${link.address ?? "your Swiggy address"}, picked for your budget.` : `Nothing on Swiggy fits under ₹${input.budget} right now. Try a higher budget.`,
+    note: suggestions.length ? `Real dishes that deliver to your ${link.address ?? "Swiggy address"}, picked for your budget.` : `Nothing on Swiggy fits under ₹${input.budget} right now. Try a higher budget.`,
     trace: s.trace, engine: "Swiggy live", source: "swiggy", address: link.address,
   };
 }
