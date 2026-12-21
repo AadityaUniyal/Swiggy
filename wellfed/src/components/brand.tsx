@@ -41,3 +41,20 @@ export function Avatar({ name, role, size = 40 }: { name: string; role: keyof ty
     </svg>
   );
 }
+
+// Profile avatar: the emoji the user picked, on a soft blob in their role colour.
+export function EmojiAvatar({ emoji, role, size = 44, ring = false }: { emoji: string; role: keyof typeof ROLE; size?: number; ring?: boolean }) {
+  const c = ROLE[role];
+  return (
+    <span
+      className={`inline-grid shrink-0 place-items-center rounded-[38%] ${ring ? "ring-4 ring-white" : ""}`}
+      style={{ width: size, height: size, background: c.bg, fontSize: size * 0.52 }}
+      role="img"
+      aria-label={`${role} avatar`}
+    >
+      {emoji || "🙂"}
+    </span>
+  );
+}
+
+export const AVATARS = ["🦊", "🐼", "🐯", "🦁", "🐸", "🐨", "🐙", "🦄", "🐻", "🐰", "🐥", "🌻", "🍜", "🥟", "🧋", "🎧", "👩", "👨", "👵", "👴"];

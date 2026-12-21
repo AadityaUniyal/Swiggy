@@ -1,11 +1,64 @@
 export const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
+const ist = (d = new Date()) => new Date(d.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+
 // Days left in the current month in India, counting today.
 export function daysLeftInMonth(now = new Date()) {
-  const ist = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-  const last = new Date(ist.getFullYear(), ist.getMonth() + 1, 0).getDate();
-  return last - ist.getDate() + 1;
+  const t = ist(now);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return last - t.getDate() + 1;
 }
 
 // How much the student can spend per day and still last till month end.
 export const safePerDay = (balance: number, days = daysLeftInMonth()) => Math.max(0, Math.floor(balance / Math.max(1, days)));
+
+type Spend = { kind: string; amount: number; created_at: string };
+
+// Average daily food spend over the last `days` days (ordered meals only).
+export function avgDailySpend(ledger: Spend[], days = 7, now = Date.now()) {
+  const since = now - days * 86_400_000;
+  const spent = ledger.filter((e) => e.kind === "meal" && Date.parse(e.created_at) >= since).reduce((s, e) => s - e.amount, 0);
+  return spent / days;
+}
+
+// When does the money run out at the current pace? null = it lasts the month (or no spending yet).
+export function forecast(balance: number, ledger: Spend[], now = new Date()) {
+  const pace = avgDailySpend(ledger, 7, now.getTime());
+  const daysLeft = daysLeftInMonth(now);
+  if (pace <= 0) return { pace: 0, lasts: true, runOut: null as Date | null, daysLeft };
+  const days = Math.floor(balance / pace);
+  const runOut = new Date(now.getTime() + days * 86_400_000);
+  return { pace, lasts: days >= daysLeft, runOut, daysLeft };
+}
+
+// Spend per day for the last n days, oldest first (for the wallet chart).
+export function dailySeries(ledger: Spend[], n = 14, now = new Date()) {
+  const today = ist(now);
+  today.setHours(0, 0, 0, 0);
+  return Array.from({ length: n }, (_, i) => {
+    const start = new Date(today.getTime() - (n - 1 - i) * 86_400_000);
+    const end = start.getTime() + 86_400_000;
+    const spent = ledger.filter((e) => {
+      if (e.kind !== "meal") return false;
+      const t = ist(new Date(e.created_at)).getTime();
+      return t >= start.getTime() && t < end;
+    }).reduce((s, e) => s - e.amount, 0);
+    return { date: start, spent };
+  });
+}
+
+export function timeAgo(iso: string, now = Date.now()) {
+  const s = Math.max(0, (now - Date.parse(iso)) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 172800) return "yesterday";
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+export const shortDate = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+export function greeting(now = new Date()) {
+  const h = ist(now).getHours();
+  return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Late-night hunger";
+}

@@ -1,36 +1,74 @@
 @import "tailwindcss";
 
-/* WellFed theme: warm, homely, trustworthy. Leaf green = care and health,
-   turmeric = warmth of home food, cream = the kitchen table. */
+/* WellFed theme: warm, homely, a little playful.
+   Leaf green = care and health · turmeric = warmth of home food ·
+   cream = the kitchen table · berry = treats and alerts · ink = night-time mess menu boards. */
 @theme inline {
   --color-leaf: #1e7f55;
   --color-leaf-dark: #145c3d;
   --color-leaf-soft: #e3f2ea;
+  --color-mint: #7fd8a8;
   --color-turmeric: #f4a524;
   --color-turmeric-soft: #fdefd2;
   --color-turmeric-ink: #8a5a06;
   --color-cream: #fff7ec;
   --color-ink: #17241d;
+  --color-ink-soft: #24352b;
   --color-muted: #5e6b63;
   --color-line: #e8e1d4;
   --color-berry: #d9475b;
   --color-berry-soft: #fbe4e7;
+  --color-sky: #3b82c4;
+  --color-sky-soft: #e2eefa;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-bricolage);
 }
 
+html { scroll-behavior: smooth; }
 body {
   background: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .font-display { font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif; }
-.card { @apply rounded-3xl border border-line bg-white p-6 shadow-[0_1px_0_rgba(23,36,29,0.04)]; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-leaf px-5 py-3 font-semibold text-white transition hover:bg-leaf-dark disabled:opacity-50; }
-.btn-warm { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-turmeric px-5 py-3 font-semibold text-ink transition hover:brightness-95 disabled:opacity-50; }
-.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-leaf bg-white px-5 py-3 font-semibold text-leaf transition hover:bg-leaf-soft disabled:opacity-50; }
-.field { @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none focus:border-leaf; }
-.label { @apply mb-1 block text-sm font-medium text-muted; }
+.card { @apply rounded-3xl border border-line bg-white p-5 shadow-[0_1px_0_rgba(23,36,29,0.04)]; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-leaf px-5 py-3 font-semibold text-white transition active:scale-[0.97] hover:bg-leaf-dark disabled:opacity-50 disabled:active:scale-100; }
+.btn-warm { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-turmeric px-5 py-3 font-semibold text-ink transition active:scale-[0.97] hover:brightness-95 disabled:opacity-50; }
+.btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3 font-semibold text-white transition active:scale-[0.97] hover:bg-ink-soft disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-line bg-white px-5 py-3 font-semibold text-ink transition active:scale-[0.97] hover:border-leaf hover:text-leaf disabled:opacity-50; }
+.field { @apply w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none transition focus:border-leaf focus:ring-4 focus:ring-leaf-soft; }
+.label { @apply mb-1.5 block text-sm font-semibold text-ink; }
 .chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold; }
+.tap { @apply transition active:scale-[0.97]; }
+
+/* ---------- motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(120px) rotate(540deg); opacity: 0; } }
+
+.animate-rise { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+.animate-pop { animation: pop .45s cubic-bezier(.2,.7,.2,1) both; }
+.animate-float { animation: float 5s ease-in-out infinite; }
+.animate-marquee { animation: marquee 30s linear infinite; }
+.skeleton { background: linear-gradient(90deg, #f1ebe0 25%, #f8f3ea 50%, #f1ebe0 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; @apply rounded-2xl; }
+
+/* Scroll reveal: elements start hidden and animate in when [data-in] is set by an IntersectionObserver. */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal[data-in="true"] { opacity: 1; transform: none; }
+.reveal-delay-1 { transition-delay: .08s; } .reveal-delay-2 { transition-delay: .16s; } .reveal-delay-3 { transition-delay: .24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* Hide scrollbars on horizontal chip rows */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
