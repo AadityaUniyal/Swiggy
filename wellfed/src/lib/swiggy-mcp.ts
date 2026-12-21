@@ -5,11 +5,11 @@ import "server-only";
 // Tool names follow Swiggy's published MCP reference
 // (https://mcp.swiggy.com/builders/docs/reference/): the Food server's
 // search_restaurants / search_menu / update_food_cart / place_food_order and
-// Instamart's search_products / checkout. This module serves a local stub with
-// the same shape. The real servers (mcp.swiggy.com/food and /im) are self-serve
-// on http://localhost: each user signs in to Swiggy with OAuth 2.1 + PKCE
-// (phone + OTP), and production redirect URIs need Swiggy's approval. To go
-// live: replace `run` with an MCP client using that user's token.
+// Instamart's search_products / checkout. This module is the demo catalogue,
+// used when the student hasn't connected Swiggy. The live client for the real
+// servers (mcp.swiggy.com/food and /im, OAuth 2.1 + PKCE per user) is in
+// swiggy-live.ts; it works on localhost now, and production redirect URIs
+// need Swiggy's approval.
 //
 // Restaurant names, prices and nutrition numbers are fictional demo data.
 

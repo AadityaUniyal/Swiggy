@@ -7,8 +7,13 @@ import { allItems, createMcpSession, DELIVERY_FEE, findItem, healthyItem, type M
 export type Suggestion = {
   id: string; name: string; vendor: string; server: Meal["server"]; price: number; fee: number; total: number;
   veg: boolean; kcal: number; protein: number; eta: number; healthy: boolean; why: string;
+  // Live Swiggy results: nutrition is estimated, eta 0 = unknown, ticket = server-signed price for /api/order.
+  live?: boolean; image?: string; rating?: number; ticket?: string;
 };
-export type PlanResult = { suggestions: Suggestion[]; note: string; trace: TraceEntry[]; engine: string };
+export type PlanResult = {
+  suggestions: Suggestion[]; note: string; trace: TraceEntry[]; engine: string;
+  source?: "swiggy" | "demo"; address?: string; notice?: string;
+};
 export type PlanInput = { request: string; veg: boolean; budget: number; dislikes?: string };
 
 // Dish words the student said they dislike ("paneer, mushroom").
@@ -120,7 +125,7 @@ export async function planMeal(input: PlanInput): Promise<PlanResult> {
       valid.push(toSuggestion(m, p.why.slice(0, 120)));
     }
     if (valid.length) {
-      return { suggestions: [...valid, ...rulesPick(input, seen, 3 - valid.length)], note: output.note.slice(0, 160), trace, engine: ai.engine };
+      return { suggestions: [...valid, ...rulesPick(input, seen, 3 - valid.length)], note: output.note.slice(0, 160), trace, engine: ai.engine, source: "demo" };
     }
   }
   const mcp = createMcpSession();
@@ -130,6 +135,6 @@ export async function planMeal(input: PlanInput): Promise<PlanResult> {
   return {
     suggestions,
     note: suggestions.length ? "Picked to keep you full and on budget." : "Nothing fits this budget. Try raising it a little.",
-    trace: mcp.trace, engine: "WellFed rules",
+    trace: mcp.trace, engine: "WellFed rules", source: "demo",
   };
 }
