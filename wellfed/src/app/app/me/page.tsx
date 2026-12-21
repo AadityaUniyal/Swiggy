@@ -8,6 +8,7 @@ import { Row, Section, Spinner, Toggle, api } from "@/components/ui";
 import { browserSupabase } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { useApp } from "../app-context";
+import { SwiggyLink } from "../swiggy-link";
 
 export default function MePage() {
   const { me } = useApp();
@@ -52,6 +53,8 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
           <span className="sticker mt-1.5 max-w-full bg-surface"><span className="truncate">{student ? `Student${p.college ? ` · ${p.college}` : ""}` : "Parent"}</span></span>
         </div>
       </div>
+
+      {student && <Section title="Swiggy"><SwiggyLink next="/app/me" /></Section>}
 
       <Section title="Profile">
         <div className="card grid grid-cols-1 gap-5 p-5">

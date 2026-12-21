@@ -9,6 +9,7 @@ import { daysLeftInMonth, inr, safePerDay } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
 import { PickCard, nowRequest, useCheckout } from "../checkout";
+import { SwiggyLink } from "../swiggy-link";
 
 export type Mood = { key: string; icon: Icon; label: string; text: string };
 export const MOODS: Mood[] = [
@@ -70,6 +71,7 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
 
   return (
     <div className="grid grid-cols-1 gap-5">
+      <SwiggyLink compact next="/app/order" onChange={() => load(q)} />
       <form className="relative" onSubmit={(e) => { e.preventDefault(); if (search.trim()) load({ ...q, mood: "search", text: search.trim() }); }}>
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink" strokeWidth={2.4} aria-hidden />
         <input className="field h-13 rounded-full pl-12 pr-24" maxLength={300} value={search} onChange={(e) => setSearch(e.target.value)}
@@ -115,13 +117,14 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
         {loading && !plan && <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-48" />)}</div>}
         {plan && (
           <div className={`grid grid-cols-1 gap-3 transition-opacity ${loading ? "opacity-50" : ""}`}>
+            {plan.notice && <Alert kind="info">{plan.notice}</Alert>}
             {plan.note && <p className="px-1 text-[15px] text-ink-2">{plan.note}</p>}
             {plan.suggestions.length === 0 && <Alert kind="info">Nothing fits under {inr(q.budget)}. Try a higher budget.</Alert>}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
             </div>
             <button className="inline-flex items-center gap-1 justify-self-start px-1 text-xs font-bold text-muted hover:text-ink" onClick={() => setShowTrace(!showTrace)}>
-              How we found these · Swiggy MCP{/rules/i.test(plan.engine) ? "" : ` + ${plan.engine}`}
+              {plan.source === "swiggy" ? "How we found these · live Swiggy MCP" : `How we found these · demo menu${/rules/i.test(plan.engine) ? "" : ` + ${plan.engine}`}`}
               <ChevronDown className={`size-3.5 transition ${showTrace ? "rotate-180" : ""}`} aria-hidden />
             </button>
             {showTrace && (
