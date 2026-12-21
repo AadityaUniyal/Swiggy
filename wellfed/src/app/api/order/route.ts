@@ -1,18 +1,36 @@
 import { z } from "zod";
 import { auth, rpc, fail } from "@/lib/api";
-import { signSpend } from "@/lib/sign";
+import { readTicket, signSpend } from "@/lib/sign";
 import { DELIVERY_FEE, findItem, healthyItem, placeOrder } from "@/lib/swiggy-mcp";
 
-// Order one item with the allowance. Price and "healthy" come from the catalogue
-// on the server; the database re-verifies the signature and the balance.
-// (Live version: reserve the amount, call place_food_order, release if Swiggy rejects.)
+type LiveTicket = { uid: string; kind: string; name: string; vendor: string; server: "food" | "instamart"; price: number; fee: number; healthy: boolean; kcal: number; protein: number; eta: number };
+
+// Order one item with the allowance. Price and "healthy" always come from the server:
+// the demo catalogue, or a signed ticket made when the live Swiggy price was fetched.
+// The database re-verifies the signature and the balance.
+// Test mode: nothing is sent to Swiggy's cart or order tools. (Live version: reserve
+// the amount, call update_food_cart + place_food_order, release if Swiggy rejects.)
 export async function POST(req: Request) {
   const { client, user, error } = await auth();
   if (error) return error;
-  const parsed = z.object({ item_id: z.string().max(40) }).safeParse(await req.json().catch(() => null));
-  const item = parsed.success ? findItem(parsed.data.item_id) : null;
-  if (!item) return fail("That item isn't available any more.");
+  const parsed = z.union([z.object({ ticket: z.string().max(4000) }), z.object({ item_id: z.string().max(40) })])
+    .safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return fail("That item isn't available any more.");
 
+  if ("ticket" in parsed.data) {
+    const t = readTicket<LiveTicket>(parsed.data.ticket);
+    if (!t || t.uid !== user.id || t.kind !== "swiggy") return fail("That price has expired. Refresh the picks and try again.");
+    const amount = t.price + t.fee;
+    const ref = `SW-TEST-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const details = { title: t.name, vendor: t.vendor, server: t.server, order_ref: ref, kcal: t.kcal || null, protein: t.protein || null, eta: t.eta || null, source: "swiggy-live", test_mode: true };
+    const r = await rpc<{ balance: number; bonus: number; streak: number }>(client, "record_signed",
+      signSpend({ uid: user.id, kind: "meal", amount, healthy: t.healthy, details }));
+    if (r.error) return r.error;
+    return Response.json({ ...r.data, order_ref: ref, eta: t.eta, amount, healthy: t.healthy, test: true, trace: [] });
+  }
+
+  const item = findItem(parsed.data.item_id);
+  if (!item) return fail("That item isn't available any more.");
   const amount = item.price + DELIVERY_FEE[item.server];
   const order = placeOrder(item);
   const details = { title: item.name, vendor: item.vendor, server: item.server, order_ref: order.ref, kcal: item.kcal, protein: item.protein, eta: item.eta };
