@@ -1,0 +1,16 @@
+# dependencies and builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# secrets and local platform links - never commit
+.env
+.env.*
+!.env.example
+.vercel/
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
