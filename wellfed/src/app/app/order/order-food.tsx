@@ -2,218 +2,137 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight, Bike, BookOpen, Check, ChevronDown, Dumbbell, House, Leaf, Pizza, ShoppingBasket, Thermometer, UtensilsCrossed, WalletMinimal,
-} from "lucide-react";
-import { Alert, Empty, Sheet, Spinner, Switch, VegMark, api, type Icon } from "@/components/ui";
+import { BookOpen, ChevronDown, Clock, Dumbbell, House, Leaf, Pizza, Search, ShoppingBasket, Thermometer, UtensilsCrossed } from "lucide-react";
+import { Alert, Empty, Spinner, api, type Icon } from "@/components/ui";
+import { ART } from "@/lib/food-art";
 import { daysLeftInMonth, inr, safePerDay } from "@/lib/money";
-import type { PlanResult, Suggestion } from "@/lib/planner";
+import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
-import { useApp } from "../app-context";
+import { PickCard, nowRequest, useCheckout } from "../checkout";
 
 export type Mood = { key: string; icon: Icon; label: string; text: string };
 export const MOODS: Mood[] = [
   { key: "mess", icon: UtensilsCrossed, label: "Mess was bad", text: "Mess food was bad tonight, I need a proper filling dinner" },
   { key: "gym", icon: Dumbbell, label: "Gym day", text: "Gym day, need high protein" },
-  { key: "unwell", icon: Thermometer, label: "Feeling unwell", text: "Feeling sick, want something light" },
-  { key: "exam", icon: BookOpen, label: "Exam night", text: "Late night exam study, need snacks" },
   { key: "home", icon: House, label: "Miss home food", text: "Missing home food, want something like ghar ka khana" },
+  { key: "exam", icon: BookOpen, label: "Exam night", text: "Late night exam study, need snacks" },
+  { key: "unwell", icon: Thermometer, label: "Feeling unwell", text: "Feeling sick, want something light" },
   { key: "treat", icon: Pizza, label: "Treat myself", text: "Craving a treat, pizza or biryani" },
   { key: "stock", icon: ShoppingBasket, label: "Stock my room", text: "Stock up my room with fruit, eggs and healthy stuff for the week" },
 ];
 
-export default function OrderFood({ profile, family, initialMood }: { profile: Profile; family: StudentFamily; initialMood?: Mood }) {
-  const { refresh, toast } = useApp();
-  const perDay = safePerDay(family.balance, daysLeftInMonth());
-  const maxBudget = Math.max(60, Math.min(family.balance, 800));
-  const [request, setRequest] = useState(initialMood?.text ?? "");
-  const [veg, setVeg] = useState(profile.veg);
-  const [budget, setBudget] = useState(Math.min(maxBudget, Math.max(150, Math.min(perDay, 400))));
-  const [plan, setPlan] = useState<PlanResult | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<Suggestion | null>(null);
-  const [done, setDone] = useState<{ s: Suggestion; eta: number; ref: string; bonus: number; balance: number } | null>(null);
-  const [showTrace, setShowTrace] = useState(false);
-  const b = Math.min(budget, maxBudget);
-  const resultsRef = useRef<HTMLDivElement>(null);
+type Query = { mood: string; text: string; veg: boolean; budget: number };
 
-  async function suggest(text = request) {
-    setBusy("plan"); setErr(null); setPlan(null);
-    // On phones the results sit below the controls: bring them into view.
-    if (window.innerWidth < 1024) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    try { setPlan(await api<PlanResult>("/api/plan", { request: text, veg, budget: b })); }
-    catch (e) { setErr((e as Error).message); }
-    setBusy(null);
+export default function OrderFood({ profile, family, initialMood }: { profile: Profile; family: StudentFamily; initialMood?: Mood }) {
+  const perDay = safePerDay(family.balance, daysLeftInMonth());
+  const maxBudget = Math.max(60, Math.min(family.balance, 1000));
+  const budgets = [...new Set([150, 250, 400].filter((x) => x < maxBudget).concat(maxBudget))];
+  const now = nowRequest();
+  const [q, setQ] = useState<Query>({
+    mood: initialMood?.key ?? "now", text: initialMood?.text ?? now.text, veg: profile.veg,
+    budget: budgets.find((x) => x >= Math.min(Math.max(perDay, 150), 400)) ?? maxBudget,
+  });
+  const [search, setSearch] = useState("");
+  const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [showTrace, setShowTrace] = useState(false);
+  const seq = useRef(0);
+  const checkout = useCheckout(family, () => setPlan(null));
+
+  async function load(next: Query) {
+    setQ(next); setErr(null); setLoading(true);
+    const id = ++seq.current; // ignore answers to older filters
+    try {
+      const r = await api<PlanResult>("/api/plan", { request: next.text, veg: next.veg, budget: next.budget });
+      if (id === seq.current) setPlan(r);
+    } catch (e) { if (id === seq.current) setErr((e as Error).message); }
+    if (id === seq.current) setLoading(false);
   }
 
-  // Coming from the mess check: start searching straight away.
   useEffect(() => {
-    if (!initialMood || family.balance < 60) return;
-    const t = setTimeout(() => suggest(initialMood.text), 0);
+    if (family.balance < 60) return;
+    const t = setTimeout(() => load(q), 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function order(s: Suggestion) {
-    setBusy(s.id); setErr(null);
-    try {
-      const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order", { item_id: s.id });
-      setConfirm(null);
-      setDone({ s, eta: r.eta, ref: r.order_ref, bonus: r.bonus, balance: r.balance });
-      if (r.bonus) toast(`5 healthy in a row · +${inr(r.bonus)} bonus`, "party");
-      else if (s.healthy && r.streak > 1) toast(`${r.streak} healthy meals in a row`);
-      setPlan(null);
-      await refresh();
-    } catch (e) { setErr((e as Error).message); setConfirm(null); }
-    setBusy(null);
-  }
-
   if (family.balance < 60) {
     return (
-      <Empty icon={WalletMinimal} title="Your allowance is almost empty"
-        body={`Log mess meals for free, or ask ${family.parent?.full_name.split(" ")[0] ?? "your parent"} for a top-up.`}
+      <Empty art={ART.money} title="Your allowance is almost empty"
+        body={`Mess meals are still free to log. Ask ${family.parent?.full_name.split(" ")[0] ?? "your parent"} for a top-up to order.`}
         action={<Link href={family.parent ? "/app/wallet?ask=1" : "/app/family"} className="btn btn-sm">Ask for a top-up</Link>} />
     );
   }
 
-  const activeMood = MOODS.find((m) => m.text === request);
+  const heading = q.mood === "now" ? now.label : q.mood === "search" ? `“${q.text}”` : MOODS.find((m) => m.key === q.mood)?.label;
+  const chip = (on: boolean) => `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-ink px-3.5 text-sm font-bold transition active:scale-[0.97] ${on ? "bg-ink text-white" : "bg-surface text-ink hover:bg-lime-soft"}`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
-      <div className="card grid gap-5 p-5 lg:sticky lg:top-10">
-        <div>
-          <div className="mb-2.5 text-[13px] font-medium text-muted">What&apos;s the mood?</div>
-          <div className="flex flex-wrap gap-2">
-            {MOODS.map((m) => {
-              const on = activeMood?.key === m.key;
-              return (
-                <button key={m.key} disabled={!!busy} onClick={() => { setRequest(m.text); suggest(m.text); }}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition active:scale-[0.97] ${on ? "bg-accent text-white" : "bg-sunken text-ink-2 hover:bg-accent-soft hover:text-accent-ink"}`}>
-                  <m.icon className="size-4" strokeWidth={2} aria-hidden />{m.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <div className="grid grid-cols-1 gap-5">
+      <form className="relative" onSubmit={(e) => { e.preventDefault(); if (search.trim()) load({ ...q, mood: "search", text: search.trim() }); }}>
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink" strokeWidth={2.4} aria-hidden />
+        <input className="field h-13 rounded-full pl-12 pr-24" maxLength={300} value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Craving something? “paneer, not spicy”" aria-label="Search for food" />
+        <button className="btn btn-sm absolute right-1.5 top-1/2 h-10 -translate-y-1/2 rounded-full shadow-none" disabled={!search.trim() || loading}>Find</button>
+      </form>
 
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); suggest(); }}>
-          <input className="field" maxLength={300} value={request} onChange={(e) => setRequest(e.target.value)}
-            placeholder="Or describe it: “like home, not spicy”" aria-label="What do you feel like eating" />
-          <button className="btn w-12 shrink-0 px-0" disabled={!!busy || !request.trim()} aria-label="Find food">
-            {busy === "plan" ? <Spinner /> : <ArrowRight className="size-5" />}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Mood">
+        <button role="tab" aria-selected={q.mood === "now"} className={chip(q.mood === "now")} onClick={() => load({ ...q, mood: "now", text: now.text })}>
+          <Clock className="size-4" strokeWidth={2.4} aria-hidden />Right now
+        </button>
+        {MOODS.map((m) => (
+          <button key={m.key} role="tab" aria-selected={q.mood === m.key} className={chip(q.mood === m.key)} onClick={() => load({ ...q, mood: m.key, text: m.text })}>
+            <m.icon className="size-4" strokeWidth={2.4} aria-hidden />{m.label}
           </button>
-        </form>
-
-        <div className="grid gap-2">
-          <div className="flex items-baseline justify-between">
-            <span className="text-[13px] font-medium text-muted">Budget for this order</span>
-            <span className={`num font-display text-xl font-semibold ${b > perDay ? "text-warn" : "text-ink"}`}>{inr(b)}</span>
-          </div>
-          <input type="range" min={60} max={maxBudget} step={10} value={b} onChange={(e) => setBudget(Number(e.target.value))} className="w-full" aria-label="Budget" />
-          <div className="text-xs text-muted">{b > perDay ? `Above today's safe amount of ${inr(perDay)}. Fine once in a while.` : `Within today's safe amount of ${inr(perDay)}.`}</div>
-        </div>
-
-        <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-line pt-4">
-          <span className="inline-flex items-center gap-2 text-[15px] font-medium"><Leaf className="size-4 text-ok" aria-hidden />Veg only</span>
-          <Switch checked={veg} onChange={setVeg} label="Veg only" />
-        </label>
+        ))}
       </div>
 
-      <div ref={resultsRef} className="grid scroll-mt-20 gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] font-bold text-muted">Budget</span>
+        {budgets.map((x) => (
+          <button key={x} onClick={() => load({ ...q, budget: x })}
+            className={`num h-8 rounded-full border-2 border-ink px-3 text-[13px] font-bold transition ${q.budget === x ? "bg-lime" : "bg-surface hover:bg-lime-soft"}`}>
+            {x === maxBudget && x > 400 ? "Any" : `≤ ${inr(x)}`}
+          </button>
+        ))}
+        <button onClick={() => load({ ...q, veg: !q.veg })} aria-pressed={q.veg}
+          className={`ml-auto inline-flex h-8 items-center gap-1 rounded-full border-2 border-ink px-3 text-[13px] font-bold transition ${q.veg ? "bg-ok text-white" : "bg-surface"}`}>
+          <Leaf className="size-3.5" aria-hidden />Veg only
+        </button>
+      </div>
+      <p className="-mt-2 text-xs text-muted">
+        {perDay > 0 ? <>Safe to spend today: <b className="num text-ink">{inr(perDay)}</b>. {q.budget > perDay ? "This budget goes over it, fine once in a while." : ""}</>
+          : "You've used today's safe amount. Ordering now borrows from the rest of the month."}
+      </p>
+
+      <section className="grid grid-cols-1 gap-3" aria-busy={loading}>
+        <div className="flex items-baseline justify-between gap-3 px-1">
+          <h2 className="truncate font-display text-xl font-extrabold tracking-tight">{heading} <span className="num text-muted">· under {inr(q.budget)}</span></h2>
+          {loading && <Spinner className="size-4 shrink-0" />}
+        </div>
         {err && <Alert kind="err">{err}</Alert>}
-
-        {!plan && busy !== "plan" && !err && (
-          <div className="grid place-items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-line-strong px-6 py-14 text-center">
-            <span className="grid size-12 place-items-center rounded-full bg-surface text-muted shadow-[0_0_0_1px_var(--color-line)]"><UtensilsCrossed className="size-5" strokeWidth={1.8} /></span>
-            <div className="mt-1 font-semibold">Pick a mood to see options</div>
-            <p className="max-w-xs text-sm text-muted">Three picks that fit your budget, your food preferences and what your body needs tonight.</p>
-          </div>
-        )}
-
-        {busy === "plan" && (
-          <div className="grid gap-3" aria-busy="true">
-            <p className="flex items-center gap-2 px-1 text-sm text-muted"><Spinner /> Searching Swiggy Food and Instamart…</p>
-            {[0, 1, 2].map((i) => <div key={i} className="skeleton h-36" />)}
-          </div>
-        )}
-
+        {loading && !plan && <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-48" />)}</div>}
         {plan && (
-          <>
-            <p className="px-1 text-[15px] text-ink-2">{plan.note}</p>
-            {plan.suggestions.length === 0 && <Alert kind="info">Nothing fits that budget. Slide it up a little.</Alert>}
-            {plan.suggestions.map((s, i) => (
-              <article key={s.id} className="card animate-rise grid gap-3 p-5" style={{ animationDelay: `${i * 70}ms` }}>
-                <div className="flex items-start gap-3">
-                  <span className="mt-1"><VegMark veg={s.veg} /></span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold leading-snug">{s.name}</h3>
-                    <div className="mt-0.5 text-[13px] text-muted">{s.vendor} · {s.eta} min · {s.server === "food" ? "Swiggy Food" : "Instamart"}</div>
-                  </div>
-                  <div className="num font-display text-xl font-semibold">{inr(s.total)}</div>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {s.healthy && <span className="chip bg-ok-soft text-[#0b6b35]"><Leaf className="size-3" aria-hidden />Healthy</span>}
-                  <span className="chip num bg-sunken text-ink-2">{s.protein} g protein</span>
-                  <span className="chip num bg-sunken text-ink-2">{s.kcal} kcal</span>
-                </div>
-                <p className="text-sm leading-relaxed text-ink-2">{s.why}</p>
-                <button className={i === 0 ? "btn" : "btn-soft"} disabled={!!busy} onClick={() => setConfirm(s)}>Order · {inr(s.total)}</button>
-              </article>
-            ))}
-            <button className="inline-flex items-center gap-1 justify-self-start px-1 text-xs font-medium text-muted hover:text-ink" onClick={() => setShowTrace(!showTrace)}>
-              How this was picked · {plan.engine}<ChevronDown className={`size-3.5 transition ${showTrace ? "rotate-180" : ""}`} aria-hidden />
+          <div className={`grid grid-cols-1 gap-3 transition-opacity ${loading ? "opacity-50" : ""}`}>
+            {plan.note && <p className="px-1 text-[15px] text-ink-2">{plan.note}</p>}
+            {plan.suggestions.length === 0 && <Alert kind="info">Nothing fits under {inr(q.budget)}. Try a higher budget.</Alert>}
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              {plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
+            </div>
+            <button className="inline-flex items-center gap-1 justify-self-start px-1 text-xs font-bold text-muted hover:text-ink" onClick={() => setShowTrace(!showTrace)}>
+              How we found these · Swiggy MCP{/rules/i.test(plan.engine) ? "" : ` + ${plan.engine}`}
+              <ChevronDown className={`size-3.5 transition ${showTrace ? "rotate-180" : ""}`} aria-hidden />
             </button>
             {showTrace && (
-              <ol className="grid gap-1 overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[11px] leading-relaxed text-white/85">
-                {plan.trace.map((t, i) => <li key={i}><span className="text-[#9d9dff]">swiggy-{t.server}.{t.tool}</span>({JSON.stringify(t.args)}) → {t.resultSummary}</li>)}
+              <ol className="grid gap-1 overflow-x-auto rounded-2xl border-2 border-ink bg-ink p-4 font-mono text-[11px] leading-relaxed text-white/85">
+                {plan.trace.map((t, i) => <li key={i}><span className="text-lime">swiggy-{t.server}.{t.tool}</span>({JSON.stringify(t.args)}) → {t.resultSummary}</li>)}
               </ol>
             )}
-          </>
-        )}
-      </div>
-
-      <Sheet open={!!confirm} onClose={() => setConfirm(null)} title="Confirm order">
-        {confirm && (
-          <div className="grid gap-4">
-            <div className="flex items-start gap-3">
-              <span className="mt-1"><VegMark veg={confirm.veg} /></span>
-              <div className="min-w-0">
-                <div className="font-semibold">{confirm.name}</div>
-                <div className="text-[13px] text-muted">{confirm.vendor} · arrives in about {confirm.eta} min</div>
-              </div>
-            </div>
-            <dl className="num grid grid-cols-2 gap-y-2 rounded-xl bg-sunken p-4 text-sm">
-              <dt className="text-muted">Item</dt><dd className="text-right">{inr(confirm.price)}</dd>
-              <dt className="text-muted">Delivery</dt><dd className="text-right">{inr(confirm.fee)}</dd>
-              <dt className="border-t border-line-strong pt-2 font-semibold">Total</dt><dd className="border-t border-line-strong pt-2 text-right font-semibold">{inr(confirm.total)}</dd>
-              <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - confirm.total)}</dd>
-            </dl>
-            {confirm.healthy && family.healthy_bonus > 0 && <p className="inline-flex items-center gap-1.5 text-sm text-ok"><Leaf className="size-4" aria-hidden />Counts toward your healthy streak bonus.</p>}
-            <button className="btn w-full" disabled={!!busy} onClick={() => order(confirm)}>{busy ? <><Spinner /> Placing order…</> : `Pay ${inr(confirm.total)} from allowance`}</button>
-            <p className="text-center text-xs text-subtle">Placed with Swiggy · test mode, no real order yet</p>
           </div>
         )}
-      </Sheet>
-
-      <Sheet open={!!done} onClose={() => setDone(null)} title="Order placed">
-        {done && (
-          <div className="grid justify-items-center gap-2 pb-1 text-center">
-            <span className="animate-pop grid size-16 place-items-center rounded-full bg-accent text-white"><Bike className="size-7" strokeWidth={2} /></span>
-            <div className="mt-2 font-display text-xl font-semibold tracking-tight">{done.s.name}</div>
-            <p className="num text-sm text-muted">Arriving in about {done.eta} min · {done.ref}</p>
-            <div className="mt-3 grid w-full grid-cols-2 gap-2">
-              <div className="rounded-xl bg-sunken p-3"><div className="num font-display text-lg font-semibold">{inr(done.balance)}</div><div className="text-xs text-muted">left this month</div></div>
-              <div className={`rounded-xl p-3 ${done.s.healthy ? "bg-ok-soft" : "bg-sunken"}`}>
-                <div className="grid h-7 place-items-center">{done.s.healthy ? <Check className="size-5 text-ok" strokeWidth={2.5} /> : <Pizza className="size-5 text-ink-2" />}</div>
-                <div className="text-xs text-muted">{done.s.healthy ? "Healthy pick" : "Treat logged"}</div>
-              </div>
-            </div>
-            {done.bonus > 0 && <div className="mt-1 w-full"><Alert kind="ok">Healthy streak bonus: +{inr(done.bonus)} added</Alert></div>}
-            <button className="btn mt-3 w-full" onClick={() => setDone(null)}>Done</button>
-          </div>
-        )}
-      </Sheet>
+      </section>
+      {checkout.sheets}
     </div>
   );
 }

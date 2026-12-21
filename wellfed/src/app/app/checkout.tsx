@@ -1,0 +1,141 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { Bike, Clock, Leaf } from "lucide-react";
+import { Alert, Food, Sheet, Spinner, VegMark, api } from "@/components/ui";
+import { dishArt } from "@/lib/food-art";
+import { inr } from "@/lib/money";
+import type { Suggestion } from "@/lib/planner";
+import type { StudentFamily } from "@/lib/types";
+import { useApp } from "./app-context";
+
+// Time-of-day request used when the student hasn't said what they want yet.
+export function nowRequest(now = new Date()) {
+  const h = Number(now.toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" })) % 24;
+  if (h >= 5 && h < 11) return { label: "Breakfast picks", text: "breakfast" };
+  if (h >= 11 && h < 16) return { label: "Lunch picks", text: "filling lunch" };
+  if (h >= 16 && h < 23) return { label: "Dinner picks", text: "proper filling dinner, home-style" };
+  return { label: "Late-night picks", text: "late night study snack" };
+}
+
+const TILE = ["sun", "lime", "pink", "sky"] as const;
+
+// A food suggestion with its 3D art. `compact` is the narrow card used in Home's carousel.
+export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
+  s: Suggestion; i?: number; onOrder: (s: Suggestion) => void; busy?: boolean; compact?: boolean; primary?: boolean;
+}) {
+  if (compact) {
+    return (
+      <button onClick={() => onOrder(s)} disabled={busy}
+        className="card pop-sm press grid w-[170px] shrink-0 snap-start content-start gap-2 p-3 text-left">
+        <Food src={dishArt(s.name)} size={64} tone={TILE[i % TILE.length]} />
+        <div className="line-clamp-2 min-h-[2.5em] text-sm font-bold leading-tight">{s.name}</div>
+        <div className="flex items-center gap-1.5 text-[12px] text-muted"><VegMark veg={s.veg} /><Clock className="size-3" aria-hidden />{s.eta} min</div>
+        <div className="flex items-center justify-between">
+          <span className="num font-display text-lg font-extrabold">{inr(s.total)}</span>
+          {s.healthy && <span className="sticker bg-lime px-1.5 text-[10px]"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
+        </div>
+      </button>
+    );
+  }
+  return (
+    <article className="card animate-rise grid min-w-0 grid-cols-1 gap-3 p-4" style={{ animationDelay: `${i * 70}ms` }}>
+      <div className="flex items-start gap-3.5">
+        <Food src={dishArt(s.name)} size={76} tone={TILE[i % TILE.length]} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-display text-[17px] font-bold leading-snug">{s.name}</h3>
+            <span className="mt-1"><VegMark veg={s.veg} /></span>
+          </div>
+          <div className="mt-0.5 truncate text-[13px] text-muted">{s.server === "food" ? `${s.vendor} · Swiggy Food` : "Instamart"} · {s.eta} min</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {s.healthy && <span className="sticker bg-lime"><Leaf className="size-3" aria-hidden />Healthy</span>}
+            <span className="sticker num bg-surface">{s.protein} g protein</span>
+            <span className="sticker num bg-surface">{s.kcal} kcal</span>
+          </div>
+        </div>
+      </div>
+      <p className="text-[13px] leading-relaxed text-ink-2">{s.why}</p>
+      <button className={primary ? "btn" : "btn-ghost"} disabled={busy} onClick={() => onOrder(s)}>
+        Order · <span className="num">{inr(s.total)}</span>
+      </button>
+    </article>
+  );
+}
+
+// Confirm + done sheets and the order call, shared by Home and Order.
+export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
+  const { refresh, toast } = useApp();
+  const [confirm, setConfirm] = useState<Suggestion | null>(null);
+  const [done, setDone] = useState<{ s: Suggestion; eta: number; ref: string; bonus: number; balance: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const start = useCallback((s: Suggestion) => { setErr(null); setConfirm(s); }, []);
+
+  async function order(s: Suggestion) {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order", { item_id: s.id });
+      setConfirm(null);
+      setDone({ s, eta: r.eta, ref: r.order_ref, bonus: r.bonus, balance: r.balance });
+      if (r.bonus) toast(`5 healthy in a row · +${inr(r.bonus)} bonus`, "party");
+      else if (s.healthy && r.streak > 1) toast(`${r.streak} healthy meals in a row`);
+      onPlaced?.();
+      await refresh();
+    } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  }
+
+  const sheets = (
+    <>
+      <Sheet open={!!confirm} onClose={() => setConfirm(null)} title="Confirm order">
+        {confirm && (
+          <div className="grid gap-4">
+            <div className="flex items-center gap-3">
+              <Food src={dishArt(confirm.name)} size={64} tone="sun" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-display text-lg font-bold leading-tight"><VegMark veg={confirm.veg} />{confirm.name}</div>
+                <div className="text-[13px] text-muted">{confirm.vendor} · arrives in about {confirm.eta} min</div>
+              </div>
+            </div>
+            <dl className="num grid grid-cols-2 gap-y-2 rounded-2xl border-2 border-ink bg-sunken p-4 text-sm">
+              <dt className="text-muted">Item</dt><dd className="text-right font-semibold">{inr(confirm.price)}</dd>
+              <dt className="text-muted">Delivery</dt><dd className="text-right font-semibold">{inr(confirm.fee)}</dd>
+              <dt className="border-t-2 border-ink pt-2 font-bold">Total</dt><dd className="border-t-2 border-ink pt-2 text-right font-display text-lg font-extrabold">{inr(confirm.total)}</dd>
+              <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - confirm.total)}</dd>
+            </dl>
+            {confirm.healthy && family.healthy_bonus > 0 && <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Leaf className="size-4 text-ok" aria-hidden />Counts toward your healthy streak bonus.</p>}
+            {err && <Alert kind="err">{err}</Alert>}
+            <button className="btn w-full" disabled={busy} onClick={() => order(confirm)}>{busy ? <><Spinner /> Placing order…</> : `Pay ${inr(confirm.total)} from allowance`}</button>
+            <p className="text-center text-xs text-subtle">Placed through Swiggy · test mode, no real order yet</p>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={!!done} onClose={() => setDone(null)} title="Order placed">
+        {done && (
+          <div className="grid justify-items-center gap-2 pb-1 text-center">
+            <span className="animate-pop relative">
+              <Food src={dishArt(done.s.name)} size={96} tone="lime" />
+              <span className="absolute -bottom-2 -right-2 grid size-10 place-items-center rounded-full border-2 border-ink bg-grape text-white"><Bike className="size-5" strokeWidth={2.4} /></span>
+            </span>
+            <div className="mt-3 font-display text-2xl font-extrabold tracking-tight">{done.s.name}</div>
+            <p className="num text-sm text-muted">On the way · about {done.eta} min · {done.ref}</p>
+            <div className="mt-3 grid w-full grid-cols-2 gap-2">
+              <div className="rounded-2xl border-2 border-ink bg-sun-soft p-3"><div className="num font-display text-xl font-extrabold">{inr(done.balance)}</div><div className="text-xs font-semibold text-muted">left this month</div></div>
+              <div className={`rounded-2xl border-2 border-ink p-3 ${done.s.healthy ? "bg-lime-soft" : "bg-pink-soft"}`}>
+                <div className="font-display text-xl font-extrabold">{done.s.healthy ? "Healthy" : "Treat"}</div>
+                <div className="text-xs font-semibold text-muted">{done.s.healthy ? "streak keeps going" : "logged, no judgement"}</div>
+              </div>
+            </div>
+            {done.bonus > 0 && <div className="mt-1 w-full"><Alert kind="ok">Healthy streak bonus: +{inr(done.bonus)} added</Alert></div>}
+            <button className="btn mt-3 w-full" onClick={() => setDone(null)}>Done</button>
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+
+  return { start, sheets, busy, err };
+}
