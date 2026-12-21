@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Inbox } from "lucide-react";
 import { EmojiAvatar } from "@/components/brand";
 import { Empty, PageHeader, Section, Spinner, api } from "@/components/ui";
+import { ART } from "@/lib/food-art";
 import { inr, timeAgo } from "@/lib/money";
 import { useApp } from "../app-context";
 import { RequestRow } from "../parts";
@@ -30,25 +31,25 @@ export default function RequestsPage() {
     <div className="mx-auto grid max-w-2xl gap-6">
       <PageHeader title="Requests" sub={pending.length ? `${pending.length} waiting for you` : "Top-up requests from your child, with their reason."} />
       {pending.length === 0 ? (
-        <Empty icon={Inbox} title="You're all caught up" body="When your child asks for a top-up, it shows up here with their reason." />
+        <Empty art={ART.party} title="You're all caught up" body="When your child asks for a top-up, it shows up here with their reason." />
       ) : (
         <div className="grid gap-3">
           {pending.map((r) => {
             const name = r.student.full_name.split(" ")[0];
             return (
-              <div key={r.id} className="card animate-rise grid gap-4 p-5">
+              <div key={r.id} className="card pop animate-rise grid gap-4 p-5">
                 <div className="flex items-center gap-3">
-                  <EmojiAvatar emoji={r.student.avatar} size={44} />
+                  <EmojiAvatar emoji={r.student.avatar} role="student" size={48} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px]"><b>{name}</b> asked for a top-up</div>
+                    <div className="text-[15px] font-semibold"><b className="font-extrabold">{name}</b> asked for a top-up</div>
                     <div className="text-[13px] text-muted">{timeAgo(r.created_at)}</div>
                   </div>
-                  <div className="num font-display text-2xl font-semibold tracking-tight">{inr(r.amount)}</div>
+                  <div className="num rounded-xl border-2 border-ink bg-sun px-2.5 py-1 font-display text-2xl font-extrabold tracking-tight">{inr(r.amount)}</div>
                 </div>
-                <p className="rounded-xl bg-sunken px-4 py-3 text-[15px] text-ink-2">“{r.reason}”</p>
+                <p className="rounded-2xl border-2 border-ink bg-pink-soft px-4 py-3 text-[15px] font-medium text-ink">“{r.reason}”</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <button className="btn-ghost" disabled={!!busy} onClick={() => decide(r.id, false, r.amount, name)}>Not now</button>
-                  <button className="btn" disabled={!!busy} onClick={() => decide(r.id, true, r.amount, name)}>{busy === r.id ? <><Spinner /> Paying…</> : `Send ${inr(r.amount)}`}</button>
+                  <button className="btn-ghost" disabled={!!busy} onClick={() => decide(r.id, false, r.amount, name)}>Decline</button>
+                  <button className="btn" disabled={!!busy} onClick={() => decide(r.id, true, r.amount, name)}>{busy === r.id ? <><Spinner /> Paying…</> : `Approve · ${inr(r.amount)}`}</button>
                 </div>
               </div>
             );

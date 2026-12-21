@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarDays, ChevronRight, Flame, Gift, Inbox, Link2, Lock, Plus } from "lucide-react";
+import { ArrowRight, Flame, Gift, Inbox, Link2, Lock, Plus, Sparkles } from "lucide-react";
 import { EmojiAvatar } from "@/components/brand";
-import { Alert, IconTile, Section, Segmented, Spinner, Stat, api, useNow, type Icon } from "@/components/ui";
+import { Alert, Food, IconTile, Section, Segmented, Spinner, api, useNow, type Icon, type Tone } from "@/components/ui";
+import { ART } from "@/lib/food-art";
 import { daysLeftInMonth, greeting, inr, safePerDay, timeAgo } from "@/lib/money";
 import type { ParentFamily, Profile } from "@/lib/types";
 import { useApp } from "./app-context";
@@ -22,8 +23,8 @@ export default function ParentHome({ profile, families }: { profile: Profile; fa
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-muted">{todayLine(now)}</p>
-          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight lg:text-[32px]">{greeting(new Date(now), "parent")}, {first}</h1>
+          <span className="sticker bg-pink-soft">{todayLine(now)}</span>
+          <h1 className="mt-2 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight lg:text-[40px]">{greeting(new Date(now), "parent")}, {first}</h1>
         </div>
         {families.length > 1 && (
           <Segmented value={f.id} onChange={(id) => setFamilyIndex(families.findIndex((x) => x.id === id))}
@@ -31,6 +32,17 @@ export default function ParentHome({ profile, families }: { profile: Profile; fa
         )}
       </div>
       <CheckIn key={f.id} f={f} />
+    </div>
+  );
+}
+
+function BigStat({ label, value, locked, tone }: { label: string; value: React.ReactNode; locked?: boolean; tone: string }) {
+  return (
+    <div className={`min-w-0 rounded-2xl border-2 border-ink p-3 ${locked ? "bg-sunken" : tone}`}>
+      <div className="text-[11px] font-bold uppercase tracking-wide text-ink/70">{label}</div>
+      <div className={`num mt-1 font-display text-[24px] font-extrabold leading-none tracking-tight sm:text-[28px] ${locked ? "text-subtle" : "text-ink"}`}>
+        {locked ? <span className="inline-flex items-center gap-1 text-base"><Lock className="size-4" aria-hidden />Private</span> : value}
+      </div>
     </div>
   );
 }
@@ -54,58 +66,57 @@ function CheckIn({ f }: { f: ParentFamily }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-      <div className="card animate-rise overflow-hidden p-0">
-        <div className="flex items-center gap-3 p-5">
-          <EmojiAvatar emoji={f.student.avatar} size={52} />
-          <div className="min-w-0">
-            <div className="font-display text-xl font-semibold tracking-tight">{name}&apos;s week</div>
-            <div className="truncate text-[13px] text-muted">Last 7 days{f.student.college ? ` · ${f.student.college}` : ""}</div>
+      <div className="card pop animate-rise relative overflow-hidden p-0">
+        <div className="flex items-center gap-3 border-b-2 border-ink bg-pink-soft p-5">
+          <EmojiAvatar emoji={f.student.avatar} role="student" size={56} />
+          <div className="min-w-0 flex-1">
+            <div className="font-display text-[22px] font-extrabold leading-tight tracking-tight">{name}&apos;s week</div>
+            <div className="truncate text-[13px] font-medium text-ink/70">Last 7 days{f.student.college ? ` · ${f.student.college}` : ""}</div>
           </div>
+          <Food src={ART.mess} size={52} tile={false} className="animate-float" />
         </div>
-        <div className="grid grid-cols-3 divide-x divide-line border-y border-line">
-          <Stat label="Meals" value={f.week_meals ?? "–"} locked={!f.sharing.meals} />
-          <Stat label="Healthy" value={f.week_healthy_pct == null ? "–" : `${f.week_healthy_pct}%`} locked={!f.sharing.healthy}
-            tone={f.week_healthy_pct != null && f.week_healthy_pct >= 60 ? "ok" : undefined} />
-          <Stat label="Money left" value={f.balance == null ? "–" : inr(f.balance)} locked={!f.sharing.balance} />
+        <div className="grid grid-cols-3 gap-2 p-4">
+          <BigStat label="Meals" value={f.week_meals ?? "–"} locked={!f.sharing.meals} tone="bg-sun-soft" />
+          <BigStat label="Healthy" value={f.week_healthy_pct == null ? "–" : `${f.week_healthy_pct}%`} locked={!f.sharing.healthy} tone="bg-lime-soft" />
+          <BigStat label="Left" value={f.balance == null ? "–" : inr(f.balance)} locked={!f.sharing.balance} tone="bg-sky-soft" />
         </div>
-        <div className="p-5">
-          <div className="eyebrow">This week&apos;s note</div>
+        <div className="px-5 pb-5">
+          <div className="eyebrow flex items-center gap-1.5"><Sparkles className="size-3.5" aria-hidden />This week&apos;s note</div>
           {note ? <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{note.note}</p> : <div className="skeleton mt-3 h-14" />}
-          {note && <div className="mt-2 text-[11px] text-subtle">Written by {note.engine} from shared numbers only</div>}
           {f.streak != null && f.streak > 0 && (
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-warn-soft px-3 py-1.5 text-sm font-medium text-[#8a5300]">
+            <div className="sticker mt-4 bg-sun px-3 py-1 text-sm">
               <Flame className="size-4" aria-hidden />{f.streak} healthy meal{f.streak === 1 ? "" : "s"} in a row
             </div>
           )}
         </div>
-        <p className="flex items-start gap-2 border-t border-line bg-sunken/50 px-5 py-3 text-xs text-muted">
+        <p className="flex items-start gap-2 border-t-2 border-ink bg-sunken px-5 py-3 text-xs font-medium text-muted">
           <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span>You never see what {name} ordered or where from. {name} shares: {shared || "nothing yet"}.</span>
+          <span>You never see what {name} ordered or where from. {name} shares: {shared || "nothing yet"}. The note is written from shared numbers only.</span>
         </p>
       </div>
 
       <div className="grid gap-4">
         {!paidThisMonth && (
-          <div className="card animate-rise grid gap-4 p-5">
+          <div className="card animate-rise grid gap-4 bg-pink-soft p-5">
             <div className="flex items-start gap-3">
-              <IconTile icon={CalendarDays} tone="accent" />
+              <Food src={ART.money} size={48} tone="pink" />
               <div>
-                <div className="font-semibold">Set {name}&apos;s {month} allowance</div>
-                <p className="mt-0.5 text-[13px] text-muted">{name} usually spends about {inr(f.monthly_need)} a month on food outside the mess.</p>
+                <div className="font-display text-lg font-extrabold leading-tight tracking-tight">Set {name}&apos;s {month} allowance</div>
+                <p className="mt-1 text-[13px] text-ink-2">{name} usually spends about {inr(f.monthly_need)} a month on food outside the mess.</p>
               </div>
             </div>
-            <button className="btn w-full" onClick={() => setSheet("allowance")}>Pay allowance</button>
+            <button className="btn w-full" onClick={() => setSheet("allowance")}>Pay allowance <ArrowRight className="size-4" /></button>
           </div>
         )}
 
         {pending.length > 0 && (
-          <Link href="/app/requests" className="card animate-rise flex items-center gap-3 p-4 transition hover:bg-sunken/40">
-            <IconTile icon={Inbox} tone="bad" />
+          <Link href="/app/requests" className="card pop-sm press animate-rise flex items-center gap-3 p-4">
+            <IconTile icon={Inbox} tone="pink" />
             <span className="min-w-0 flex-1">
-              <span className="num block text-[15px] font-semibold">{name} asked for {inr(pending[0].amount)}</span>
+              <span className="num block text-[15px] font-bold">{name} asked for {inr(pending[0].amount)}</span>
               <span className="block truncate text-[13px] text-muted">“{pending[0].reason}” · {timeAgo(pending[0].created_at)}</span>
             </span>
-            <ChevronRight className="size-4 text-subtle" aria-hidden />
+            <span className="sticker bg-pink">Review</span>
           </Link>
         )}
 
@@ -115,10 +126,11 @@ function CheckIn({ f }: { f: ParentFamily }) {
 
         <Section title="Quick send">
           <div className="grid grid-cols-2 gap-3">
-            <QuickSend icon={Plus} title="Top up" sub="Add to the allowance" onClick={() => setSheet("topup")} />
-            <QuickSend icon={Gift} title="Send a treat" sub="With a short note" onClick={() => setSheet("treat")} />
+            <QuickSend icon={Plus} tone="sky" title="Top up" sub="Add to the allowance" onClick={() => setSheet("topup")} />
+            <QuickSend icon={Gift} tone="pink" title="Send a treat" sub="With a short note" onClick={() => setSheet("treat")} />
           </div>
         </Section>
+        <Link href="/app/pay" className="link justify-self-start px-1">Allowance, bonus and history <ArrowRight className="inline size-3.5" /></Link>
       </div>
 
       {sheet && (
@@ -130,11 +142,11 @@ function CheckIn({ f }: { f: ParentFamily }) {
   );
 }
 
-function QuickSend({ icon, title, sub, onClick }: { icon: Icon; title: string; sub: string; onClick: () => void }) {
+function QuickSend({ icon, tone, title, sub, onClick }: { icon: Icon; tone: Tone; title: string; sub: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="card tap grid gap-3 p-4 text-left transition hover:shadow-[0_0_0_1px_var(--color-line-strong),0_4px_12px_rgba(17,17,24,0.06)]">
-      <IconTile icon={icon} tone="accent" />
-      <span><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-muted">{sub}</span></span>
+    <button onClick={onClick} className="card pop-sm press grid gap-3 p-4 text-left">
+      <IconTile icon={icon} tone={tone} />
+      <span><span className="block text-[15px] font-bold">{title}</span><span className="block text-xs text-muted">{sub}</span></span>
     </button>
   );
 }
@@ -153,14 +165,15 @@ function ConnectCard({ name }: { name: string }) {
   }
   return (
     <div className="mx-auto grid w-full max-w-md gap-6 pt-4">
-      <h1 className="font-display text-[28px] font-semibold tracking-tight">Hi {name}</h1>
-      <form onSubmit={connect} className="card grid gap-4 p-6">
-        <IconTile icon={Link2} tone="accent" size={44} />
+      <h1 className="font-display text-[34px] font-extrabold leading-[1.05] tracking-tight">Hi {name}</h1>
+      <form onSubmit={connect} className="card pop relative grid gap-4 overflow-hidden p-6">
+        <Food src={ART.party} size={64} tile={false} className="animate-float absolute -right-1 -top-1 rotate-12" />
+        <IconTile icon={Link2} tone="pink" size={48} />
         <div>
-          <h2 className="font-display text-lg font-semibold tracking-tight">Connect with your child</h2>
-          <p className="mt-0.5 text-sm text-muted">Ask them to open WellFed, go to Family and tap Invite. Then enter the 8-letter code here.</p>
+          <h2 className="font-display text-xl font-extrabold tracking-tight">Connect with your child</h2>
+          <p className="mt-1 text-sm text-muted">Ask them to open WellFed, go to Family and tap Invite. Then enter the 8-letter code here.</p>
         </div>
-        <input className="field text-center font-mono text-lg uppercase tracking-[0.3em]" maxLength={16} value={code}
+        <input className="field text-center font-mono text-lg font-bold uppercase tracking-[0.3em]" maxLength={16} value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD1234" aria-label="Invite code" />
         {err && <Alert kind="err">{err}</Alert>}
         <button className="btn" disabled={busy || code.length < 4}>{busy ? <><Spinner /> Connecting…</> : "Connect"}</button>

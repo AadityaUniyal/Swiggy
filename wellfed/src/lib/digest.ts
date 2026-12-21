@@ -17,7 +17,7 @@ function rules(d: DigestInput) {
     parts.push(`No allowance has gone out yet this month. Once you send it, ${d.student} can start ordering and you'll see how it's going here.`);
   } else if (d.balance != null) {
     const perDay = Math.floor(d.balance / Math.max(1, d.daysLeft));
-    parts.push(perDay >= 120 ? `The allowance is on track: about ₹${perDay} a day for the next ${d.daysLeft} days.` : `Money is getting tight: about ₹${perDay} a day left. A small top-up would help.`);
+    parts.push(perDay >= 120 ? `There's about ₹${perDay} a day left for the next ${d.daysLeft} days.` : `Money is getting tight: about ₹${perDay} a day left. A small top-up would help.`);
   }
   return parts.join(" ") || `${d.student} keeps their meal details private this week, and that's okay. Everything is running normally.`;
 }
