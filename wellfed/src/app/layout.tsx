@@ -1,23 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Inter_Tight } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], weight: ["500", "600", "700"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: { default: "WellFed · parents fund it, students eat well", template: "%s · WellFed" },
-  description: "A monthly food allowance from parents to hostel students, spent on Swiggy, with an AI mess-menu check and privacy-first weekly check-ins.",
+  title: { default: "WellFed · food money that lasts the month", template: "%s · WellFed" },
+  description: "A monthly food allowance parents fund and hostel students spend on Swiggy, with a mess-menu check, a daily safe-to-spend and private weekly check-ins.",
   robots: { index: false, follow: false }, // not public yet: keep out of search engines until launch
   applicationName: "WellFed",
 };
 
-export const viewport: Viewport = { themeColor: "#fff7ec", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f6f6f8", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${interTight.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );
