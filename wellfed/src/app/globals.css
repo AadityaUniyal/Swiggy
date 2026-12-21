@@ -1,33 +1,44 @@
 @import "tailwindcss";
 
-/* WellFed design system: "clean calm".
-   White surfaces on a soft grey canvas, one indigo accent, hairline borders,
-   semantic colours only where they carry meaning (on track, careful, over budget). */
+/* WellFed design system: "bold".
+   Off-white paper, black outlines, lime for the main action, grape for highlights,
+   hard "sticker" shadows, 3D food art. Semantic colours only where they mean something. */
 @theme inline {
-  --color-canvas: #f6f6f8;
+  --color-canvas: #fafaf5;
   --color-surface: #ffffff;
-  --color-sunken: #f1f1f4;
-  --color-ink: #111118;
-  --color-ink-2: #3c3c46;
-  --color-muted: #6e6e7a;
-  --color-subtle: #a1a1ab;
-  --color-line: #e9e9ee;
-  --color-line-strong: #d9d9e0;
+  --color-sunken: #f2f1ea;
+  --color-ink: #111111;
+  --color-ink-2: #2b2b2b;
+  --color-muted: #5f5f5a;
+  --color-subtle: #9a9a93;
+  --color-line: #e6e4da;
+  --color-line-strong: #111111;
 
-  --color-accent: #3b3bf5;
-  --color-accent-hover: #2d2de0;
-  --color-accent-soft: #eeeeff;
-  --color-accent-ink: #2525b8;
+  --color-lime: #c6f24e;
+  --color-lime-soft: #effbd0;
+  --color-grape: #7b61ff;
+  --color-grape-soft: #ece7ff;
+  --color-pink: #ff9ccc;
+  --color-pink-soft: #ffe4f1;
+  --color-sun: #ffd84d;
+  --color-sun-soft: #fff4c7;
+  --color-sky: #8fd3ff;
+  --color-sky-soft: #e2f4ff;
 
-  --color-ok: #12a150;
-  --color-ok-soft: #e7f6ee;
-  --color-warn: #b86e00;
-  --color-warn-soft: #fdf3e1;
-  --color-bad: #e5484d;
-  --color-bad-soft: #fdecec;
+  --color-accent: #7b61ff;
+  --color-accent-hover: #6a4ff0;
+  --color-accent-soft: #ece7ff;
+  --color-accent-ink: #3d2a9e;
+
+  --color-ok: #23893a;
+  --color-ok-soft: #e3f6dc;
+  --color-warn: #c47600;
+  --color-warn-soft: #fff0cc;
+  --color-bad: #e5382e;
+  --color-bad-soft: #ffe1dd;
 
   --font-sans: var(--font-inter);
-  --font-display: var(--font-inter-tight);
+  --font-display: var(--font-bricolage);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -36,57 +47,65 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-inter), system-ui, sans-serif;
-  font-feature-settings: "cv11", "ss01";
   -webkit-tap-highlight-color: transparent;
 }
-::selection { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+::selection { background: var(--color-lime); color: var(--color-ink); }
 
-.font-display { font-family: var(--font-inter-tight), var(--font-inter), sans-serif; }
+.font-display { font-family: var(--font-bricolage), var(--font-inter), sans-serif; }
 .num { font-variant-numeric: tabular-nums; }
 
 @layer components {
 /* ---------- surfaces ---------- */
-.card { @apply rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--color-line),0_1px_2px_rgba(17,17,24,0.04)]; }
-.group-list { @apply divide-y divide-line overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--color-line),0_1px_2px_rgba(17,17,24,0.04)]; }
-.eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-muted; }
+.card { @apply rounded-[20px] border-2 border-ink bg-surface p-5; }
+.pop { @apply shadow-[4px_4px_0_var(--color-ink)]; }
+.pop-sm { @apply shadow-[3px_3px_0_var(--color-ink)]; }
+.press { @apply transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none; }
+.group-list { @apply divide-y-[1.5px] divide-line overflow-hidden rounded-[20px] border-2 border-ink bg-surface; }
+.eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.1em] text-muted; }
+.sticker { @apply inline-flex items-center gap-1 rounded-full border-[1.5px] border-ink px-2.5 py-0.5 text-xs font-bold; }
 
 /* ---------- buttons ---------- */
-.btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-semibold text-white transition hover:bg-accent-hover active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40; }
-.btn-dark { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[15px] font-semibold text-white transition hover:bg-ink-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40; }
-.btn-soft { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-accent-soft px-5 text-[15px] font-semibold text-accent-ink transition hover:bg-[#e3e3ff] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40; }
-.btn-ghost { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-[15px] font-semibold text-ink shadow-[0_0_0_1px_var(--color-line-strong)] transition hover:bg-sunken active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40; }
-.btn-sm { @apply h-9 rounded-lg px-3.5 text-sm; }
-.link { @apply text-sm font-semibold text-accent hover:text-accent-hover; }
+.btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-lime px-5 text-[15px] font-bold text-ink shadow-[3px_3px_0_var(--color-ink)] transition-[transform,box-shadow,background] duration-100 hover:bg-[#bbe83f] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-45; }
+.btn-dark { @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-ink px-5 text-[15px] font-bold text-white shadow-[3px_3px_0_var(--color-grape)] transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-45; }
+.btn-soft { @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-grape-soft px-5 text-[15px] font-bold text-ink transition active:translate-y-px disabled:pointer-events-none disabled:opacity-45; }
+.btn-ghost { @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-surface px-5 text-[15px] font-bold text-ink transition hover:bg-sunken active:translate-y-px disabled:pointer-events-none disabled:opacity-45; }
+.btn-sm { @apply h-10 rounded-xl px-4 text-sm; }
+.link { @apply text-sm font-bold text-ink underline decoration-grape decoration-2 underline-offset-4 hover:text-grape; }
 
 /* ---------- inputs ---------- */
-.field { @apply h-12 w-full rounded-xl bg-surface px-4 text-[15px] text-ink shadow-[0_0_0_1px_var(--color-line-strong)] outline-none transition placeholder:text-subtle focus:shadow-[0_0_0_2px_var(--color-accent)]; }
+.field { @apply h-12 w-full rounded-2xl border-2 border-ink bg-surface px-4 text-[15px] text-ink outline-none transition placeholder:text-subtle focus:shadow-[3px_3px_0_var(--color-grape)]; }
 textarea.field { @apply h-auto py-3; }
-.label { @apply mb-1.5 block text-[13px] font-medium text-ink-2; }
-.chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium; }
-.tap { @apply transition active:scale-[0.98]; }
+.label { @apply mb-1.5 block text-[13px] font-bold text-ink; }
+.chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold; }
+.tap { @apply transition active:scale-[0.97]; }
 }
 
-input[type="range"] { accent-color: var(--color-accent); }
+input[type="range"] { accent-color: var(--color-ink); }
 
 /* ---------- motion ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes pop { 0% { transform: scale(.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pop { 0% { transform: scale(.85) rotate(-2deg); opacity: 0; } 70% { transform: scale(1.04) rotate(1deg); opacity: 1; } 100% { transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(-3deg); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
 @keyframes scanline { 0% { top: 6%; } 50% { top: 90%; } 100% { top: 6%; } }
 @keyframes burst { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-.animate-rise { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
-.animate-pop { animation: pop .35s cubic-bezier(.2,.7,.2,1) both; }
-.animate-fade { animation: fade .25s ease both; }
-.animate-sheet { animation: sheet .35s cubic-bezier(.2,.8,.2,1) both; }
-.animate-float { animation: float 6s ease-in-out infinite; }
-.skeleton { background: linear-gradient(90deg, #ececf0 25%, #f5f5f8 50%, #ececf0 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; @apply rounded-2xl; }
+/* Entrance motion only moves things: content is never left half-transparent if a tab is backgrounded. */
+.animate-rise { animation: rise .4s cubic-bezier(.2,.7,.2,1) backwards; }
+.animate-pop { animation: pop .45s cubic-bezier(.2,.7,.2,1) backwards; }
+.animate-fade { animation: fade .2s ease backwards; }
+.animate-sheet { animation: sheet .3s cubic-bezier(.2,.8,.2,1) backwards; }
+.animate-float { animation: float 5s ease-in-out infinite; }
+.animate-wiggle { animation: wiggle 2.4s ease-in-out infinite; }
+.animate-marquee { animation: marquee 28s linear infinite; }
+.skeleton { background: linear-gradient(90deg, #ecebe3 25%, #f6f5ef 50%, #ecebe3 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; @apply rounded-[20px]; }
 
 /* Scroll reveal: [data-in] is set by an IntersectionObserver. */
-.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
 .reveal[data-in="true"] { opacity: 1; transform: none; }
 .reveal-delay-1 { transition-delay: .08s; } .reveal-delay-2 { transition-delay: .16s; } .reveal-delay-3 { transition-delay: .24s; }
 
