@@ -16,18 +16,28 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
   return <div ref={ref} data-in={inView} className={`reveal ${delay ? `reveal-delay-${delay}` : ""} ${className}`}>{children}</div>;
 }
 
+// A phone frame for product screens.
 export function Phone({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative mx-auto w-[280px] rounded-[2.6rem] bg-ink p-2.5 shadow-[0_30px_80px_-20px_rgba(23,36,29,0.45)] ${className}`}>
-      <div className="absolute left-1/2 top-3 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-ink" />
-      <div className="relative h-[540px] overflow-hidden rounded-[2.1rem] bg-cream">{children}</div>
+    <div className={`relative mx-auto w-[280px] rounded-[2.75rem] bg-ink p-[9px] shadow-[0_40px_80px_-30px_rgba(17,17,24,0.45),0_0_0_1px_rgba(17,17,24,0.08)] ${className}`}>
+      <div className="relative h-[560px] overflow-hidden rounded-[2.3rem] bg-canvas">
+        <div className="absolute inset-x-0 top-0 z-20 flex h-9 items-center justify-between px-6 text-[11px] font-semibold text-ink" aria-hidden>
+          <span className="num">9:41</span>
+          <span className="absolute left-1/2 top-2 h-[22px] w-[78px] -translate-x-1/2 rounded-full bg-ink" />
+          <span className="flex items-center gap-1">
+            <span className="flex items-end gap-[2px]">{[4, 6, 8, 10].map((h) => <span key={h} className="w-[3px] rounded-sm bg-ink" style={{ height: h }} />)}</span>
+            <span className="ml-1 h-[10px] w-[20px] rounded-[3px] border border-ink/50 p-[1px]"><span className="block h-full w-3/4 rounded-[1px] bg-ink" /></span>
+          </span>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
 
 type Beat = { time: string; title: string; body: string; screen: ReactNode; tone: "problem" | "fix" };
 
-// Scrollytelling: text beats scroll by while the phone on the right swaps screens.
+// Scrollytelling: text beats scroll by while the sticky phone swaps screens.
 export function Story({ beats }: { beats: Beat[] }) {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
@@ -40,16 +50,24 @@ export function Story({ beats }: { beats: Beat[] }) {
     return () => io.disconnect();
   }, []);
   const beat = beats[active];
+  const firstFix = beats.findIndex((b) => b.tone === "fix");
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_340px] lg:gap-16">
-      <div>
+    <div className="grid gap-4 lg:grid-cols-[1fr_320px] lg:gap-20">
+      <div className="min-w-0">
         {beats.map((b, i) => (
           <div key={i} data-i={i} ref={(el) => { refs.current[i] = el; }}
-            className={`flex flex-col justify-center py-10 lg:py-0 transition-opacity duration-500 lg:min-h-[85vh] ${i === active ? "opacity-100" : "lg:opacity-35"}`}>
-            <span className={`chip w-fit ${b.tone === "problem" ? "bg-berry-soft text-berry" : "bg-leaf-soft text-leaf-dark"}`}>{b.time}</span>
-            <h3 className="mt-4 max-w-xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">{b.title}</h3>
-            <p className="mt-4 max-w-lg text-lg text-muted">{b.body}</p>
-            <div className="mt-6 h-[445px] lg:hidden"><Phone className="origin-top scale-[0.78]">{b.screen}</Phone></div>
+            className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[80vh] lg:py-0 ${i === active ? "opacity-100" : "lg:opacity-30"}`}>
+            {i === firstFix && (
+              <div className="mb-10 flex items-center gap-3 text-sm font-semibold text-accent lg:mb-14">
+                <span className="h-px w-8 bg-accent" />Then WellFed
+              </div>
+            )}
+            <span className={`chip w-fit ${b.tone === "problem" ? "bg-bad-soft text-bad" : "bg-accent-soft text-accent-ink"}`}>{b.time}</span>
+            <h3 className="mt-4 max-w-xl font-display text-[2rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl">{b.title}</h3>
+            <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-muted">{b.body}</p>
+            <div className="mt-8 h-[472px] lg:hidden">
+              <Phone className="origin-top scale-[0.8]">{b.screen}</Phone>
+            </div>
           </div>
         ))}
       </div>
@@ -58,9 +76,9 @@ export function Story({ beats }: { beats: Beat[] }) {
           <Phone>
             <div key={active} className="animate-rise h-full">{beat.screen}</div>
           </Phone>
-          <div className="mt-5 flex justify-center gap-1.5">
+          <div className="mt-6 flex justify-center gap-1.5" aria-hidden>
             {beats.map((b, i) => (
-              <span key={i} className={`h-1.5 rounded-full transition-all ${i === active ? "w-6" : "w-2"} ${b.tone === "problem" ? "bg-berry" : "bg-leaf"} ${i === active ? "" : "opacity-30"}`} />
+              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? "w-6" : "w-1.5"} ${b.tone === "problem" ? "bg-bad" : "bg-accent"} ${i === active ? "" : "opacity-25"}`} />
             ))}
           </div>
         </div>
