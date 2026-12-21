@@ -160,7 +160,7 @@ export default function Landing() {
             <Link href="/login?mode=signup" className="btn px-6 py-3.5 text-base">I&apos;m a student · start free</Link>
             <Link href="/login?mode=signup" className="btn-ghost px-6 py-3.5 text-base">I&apos;m a parent</Link>
           </div>
-          <p className="mt-4 text-xs text-muted">Built on Swiggy MCP tools · Concept for Swiggy Food for Thought 2.0 · payments simulated</p>
+          <p className="mt-4 text-xs text-muted">Orders from Swiggy Food &amp; Instamart · Made for hostel students in India</p>
         </div>
 
         <div className="relative animate-rise [animation-delay:.15s]">
@@ -252,17 +252,17 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Why Swiggy */}
+      {/* Built for hostel life */}
       <section className="mx-auto max-w-6xl px-5 py-24">
         <Reveal>
-          <p className="font-semibold text-leaf">Why this belongs inside Swiggy</p>
-          <h2 className="mt-2 max-w-3xl font-display text-4xl font-extrabold tracking-tight sm:text-5xl">A new payer, a monthly wallet, and healthier repeat orders.</h2>
+          <p className="font-semibold text-leaf">Built for hostel life</p>
+          <h2 className="mt-2 max-w-3xl font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Less guilt, fewer calls, and money that lasts the month.</h2>
         </Reveal>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {([
-            ["👨‍👩‍👦", "Parents become customers", "The person who actually pays for a student's food finally has a reason to use Swiggy."],
-            ["🔁", "Prepaid monthly wallet", "Allowance is loaded up front and spent on Swiggy Food and Instamart across the month."],
-            ["🥗", "Healthier, steadier orders", "Budget-aware, mood-based suggestions nudge students toward meals they reorder, not binge carts."],
+            ["🎒", "For you", "One food balance, a daily number you can trust, and no explaining every order to anyone."],
+            ["🏡", "For your parents", "They fund food directly and get a calm weekly check-in instead of guessing on the phone."],
+            ["🥗", "For your body", "Mess first when it's decent, a cheap protein add-on when it's light, a proper order when it's not."],
           ] as const).map(([e, t, d], i) => (
             <Reveal key={t} delay={i as 0 | 1 | 2}>
               <div className="h-full rounded-3xl border border-line bg-white p-6"><div className="text-3xl">{e}</div><h3 className="mt-3 font-display text-xl font-bold">{t}</h3><p className="mt-2 text-muted">{d}</p></div>
@@ -276,7 +276,7 @@ export default function Landing() {
         <Reveal><h2 className="font-display text-3xl font-extrabold">Questions</h2></Reveal>
         <div className="mt-6 grid gap-3">
           {[
-            ["Is the money real?", "Not in this prototype. Payments are simulated and orders go through a stand-in for Swiggy's MCP tools. The live version would use UPI and Swiggy's real servers."],
+            ["How does the money work?", "Your parent adds a monthly food allowance, and you spend it on Swiggy Food and Instamart from inside WellFed. Payments are in test mode while we launch, so no real money moves yet."],
             ["Can my parent see what I eat?", "No. They see only the numbers you choose to share: meals count, healthy % and money left. Dish names and restaurants are never sent to them."],
             ["What counts as healthy?", "A balanced meal: enough protein and not a deep-fried calorie bomb. Mess meals are judged from the menu you snap or type."],
             ["Does my parent need the app?", "They open your invite link, create an account in a minute and pay by UPI. That's it."],
@@ -303,7 +303,7 @@ export default function Landing() {
       </section>
 
       <footer className="border-t border-line py-8 text-center text-xs text-muted">
-        WellFed · a student concept for Swiggy&apos;s Food for Thought 2.0. Restaurant data is fictional; no real money moves.
+        © 2026 WellFed · Made in Dehradun for hostel students · Payments in test mode
       </footer>
     </div>
   );
