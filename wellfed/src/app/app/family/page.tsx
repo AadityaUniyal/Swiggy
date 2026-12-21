@@ -44,7 +44,7 @@ function Family() {
         </div>
       ) : <InviteCard first={first} active={f.invite_active} />}
 
-      <SharingCard f={f} parentName={f.parent?.full_name.split(" ")[0] ?? "Your parent"} />
+      <SharingCard f={f} parentName={f.parent?.full_name.split(" ")[0] ?? "your parent"} />
 
       {notes.length > 0 && (
         <Section title="Notes from home 💌">
@@ -111,7 +111,7 @@ function SharingCard({ f, parentName }: { f: StudentFamily; parentName: string }
   const [busy, setBusy] = useState(false);
   async function set(k: keyof Sharing, v: boolean) {
     setBusy(true);
-    try { await api("/api/sharing", { ...f.sharing, [k]: v }); await refresh(); toast(v ? `${parentName} can see this now` : `Hidden from ${parentName} 🔒`); }
+    try { await api("/api/sharing", { ...f.sharing, [k]: v }); await refresh(); toast(v ? `${parentName[0].toUpperCase() + parentName.slice(1)} can see this now` : `Hidden from ${parentName} 🔒`); }
     catch (e) { toast((e as Error).message, "err"); }
     setBusy(false);
   }
@@ -124,7 +124,7 @@ function SharingCard({ f, parentName }: { f: StudentFamily; parentName: string }
         <Toggle checked={f.sharing.healthy} disabled={busy} onChange={(v) => set("healthy", v)} label="Healthy %" hint="Share of healthy meals, and your streak" />
         <Toggle checked={f.sharing.balance} disabled={busy} onChange={(v) => set("balance", v)} label="Money left" hint="So they know when to top up" />
         <div className="mt-1 rounded-3xl bg-cream p-3">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Preview of {parentName}&apos;s screen</div>
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Preview of {`${parentName}'s`} screen</div>
           <div className="grid grid-cols-3 gap-2">
             <Tile value={f.week.meals} label="meals" tone="leaf" locked={!f.sharing.meals} />
             <Tile value={healthyPct == null ? "–" : `${healthyPct}%`} label="healthy" tone="turmeric" locked={!f.sharing.healthy} />
