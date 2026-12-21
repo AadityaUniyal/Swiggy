@@ -50,10 +50,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] mx-auto grid max-w-sm justify-items-center gap-2 px-4 lg:top-5" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className="animate-pop pointer-events-auto relative flex items-center gap-2.5 rounded-full bg-ink py-2.5 pl-3 pr-4 text-sm font-medium text-white shadow-[0_10px_30px_rgba(17,17,24,0.25)]">
-            {t.kind === "err" ? <CircleAlert className="size-[18px] shrink-0 text-[#ff8a8e]" />
-              : t.kind === "party" ? <Sparkles className="size-[18px] shrink-0 text-[#b9b9ff]" />
-              : <CircleCheck className="size-[18px] shrink-0 text-[#5fd394]" />}
+          <div key={t.id} className={`animate-pop pointer-events-auto relative flex items-center gap-2.5 rounded-2xl border-2 border-ink py-2.5 pl-3 pr-4 text-sm font-bold text-ink shadow-[3px_3px_0_var(--color-ink)] ${t.kind === "err" ? "bg-pink" : t.kind === "party" ? "bg-sun" : "bg-lime"}`}>
+            {t.kind === "err" ? <CircleAlert className="size-[18px] shrink-0" strokeWidth={2.5} />
+              : t.kind === "party" ? <Sparkles className="size-[18px] shrink-0" strokeWidth={2.5} />
+              : <CircleCheck className="size-[18px] shrink-0" strokeWidth={2.5} />}
             {t.text}
             {t.kind === "party" && <Burst />}
           </div>
@@ -65,13 +65,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 // Small celebratory burst of dots for streak bonuses.
 function Burst() {
-  const colors = ["#3b3bf5", "#12a150", "#f5a524", "#e5484d", "#8b8bff"];
+  const colors = ["#7b61ff", "#c6f24e", "#ff9ccc", "#8fd3ff", "#111111"];
   return (
     <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2">
       {Array.from({ length: 14 }).map((_, i) => {
         const a = (i / 14) * Math.PI * 2;
         return (
-          <span key={i} className="absolute size-1.5 rounded-full"
+          <span key={i} className="absolute size-2 rounded-full"
             style={{ background: colors[i % colors.length], ["--dx" as string]: `${Math.cos(a) * 110}px`, ["--dy" as string]: `${Math.sin(a) * 46}px`, animation: `burst 1.1s ${i * 0.02}s cubic-bezier(.2,.7,.2,1) both` }} />
         );
       })}
