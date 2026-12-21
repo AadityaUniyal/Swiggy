@@ -20,26 +20,40 @@ export const MessVerdict = z.object({
 });
 export type MessResult = z.infer<typeof MessVerdict> & { engine: string; addon_item?: { id: string; name: string; total: number } };
 
-const PROTEIN = /\b(dal|daal|rajma|chole|chana|paneer|egg|anda|chicken|fish|soya|curd|dahi|moong|sprouts|kadhi|lobia)\b/i;
-const VEG = /\b(sabzi|sabji|aloo|gobi|bhindi|palak|mix veg|salad|beans|lauki|tori|cabbage|matar)\b/i;
-const CARB = /\b(rice|roti|chapati|paratha|puri|naan|pulao)\b/i;
-const JUNK = /\b(fried|pakora|samosa|puri|bhature|maggi|noodles|fryums|papad)\b/i;
+// Rough protein weight per dish. A thin dal barely counts; paneer, eggs or chicken do.
+const STRONG_PROTEIN = /\b(rajma|chole|chana|paneer|egg|eggs|anda|chicken|fish|mutton|soya|soyabean|tofu|sprouts|lobia)\b/i;
+const LIGHT_PROTEIN = /\b(dal|daal|moong|kadhi|curd|dahi|raita|milk)\b/i;
+const VEG = /\b(sabzi|sabji|aloo|gobi|gobhi|bhindi|palak|mix veg|salad|beans|lauki|tori|cabbage|matar|baingan|karela|methi)\b/i;
+const CARB = /\b(rice|roti|chapati|paratha|puri|naan|pulao|bread)\b/i;
+const FRESH = /\b(salad|fruit|banana|curd|dahi|raita|sprouts)\b/i;
+const JUNK = /\b(fried|pakora|pakoda|samosa|puri|bhature|maggi|noodles|fryums|papad|halwa|jalebi|gulab jamun)\b/i;
+const POOR = /\b(watery|thin|patla|patli|cold|stale|burnt|bland|oily|undercooked|again)\b/i;
 
 function rules(text: string): MessResult {
   const items = text.split(/[\n,+;]|\band\b/i).map((s) => s.trim()).filter(Boolean).slice(0, 12);
-  const proteinHits = items.filter((i) => PROTEIN.test(i)).length;
+  const display = items.map((i) => i.replace(POOR, "").replace(/\s+/g, " ").trim() || i);
+  let proteinPts = 0;
+  for (const i of items) {
+    const w = STRONG_PROTEIN.test(i) ? 2 : LIGHT_PROTEIN.test(i) ? 1 : 0;
+    proteinPts += POOR.test(i) ? w / 2 : w; // a watery dal is half a dal
+  }
+  proteinPts = Math.floor(Math.min(proteinPts, 4));
   const veg = items.some((i) => VEG.test(i));
-  const carb = items.some((i) => CARB.test(i));
+  const carbs = items.filter((i) => CARB.test(i)).length;
+  const fresh = items.some((i) => FRESH.test(i));
   const junk = items.filter((i) => JUNK.test(i)).length;
-  let score = 4 + Math.min(proteinHits, 2) * 2 + (veg ? 1 : 0) + (carb ? 1 : 0) - junk;
+  const poor = items.filter((i) => POOR.test(i)).length;
+  let score = 3 + proteinPts + (veg ? 1 : 0) + (carbs ? 1 : 0) + (fresh ? 1 : 0) - junk - poor;
   score = Math.max(1, Math.min(10, score));
-  const protein = proteinHits >= 2 ? "good" : proteinHits === 1 ? "ok" : "low";
-  const verdict = score >= 7 ? "eat" : score >= 4 ? "eat_plus" : "skip";
+  const protein = proteinPts >= 3 ? "good" : proteinPts >= 1 ? "ok" : "low";
+  const verdict = score >= 6 && protein !== "low" ? "eat" : score >= 4 ? "eat_plus" : "skip";
+  const carbHeavy = carbs >= 2 && protein !== "good";
+  const reason =
+    verdict === "eat" ? (protein === "good" ? "Good protein and a full plate. Eat mess and save your allowance." : "Decent, balanced plate. Eat mess and save your allowance.")
+    : verdict === "eat_plus" ? (carbHeavy || protein === "low" ? "Mostly carbs and not much protein. Eat mess, add a cheap protein side." : "Okay base, a bit thin. Eat mess and add something small.")
+    : junk ? "Heavy, low-nutrition menu tonight. Worth ordering a proper meal." : "Not much nutrition here. Order a proper meal tonight.";
   return {
-    items, score, protein, healthy: score >= 6 && protein !== "low", verdict,
-    reason: verdict === "eat" ? "Balanced plate with decent protein. Eat mess and save your allowance."
-      : verdict === "eat_plus" ? "Okay base, but light on protein. Eat mess and add something small."
-      : "Not much nutrition here. Order a proper meal tonight.",
+    items: display, score, protein, healthy: score >= 6 && protein !== "low", verdict, reason,
     addon: verdict === "eat_plus" ? "curd, eggs or sprouts" : undefined,
     engine: "WellFed rules",
   };
