@@ -64,7 +64,7 @@ export function SwiggyLink({ next = "/app/order", compact, onChange }: { next?: 
         <span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-sun"><Zap className="size-4" strokeWidth={2.6} aria-hidden /></span>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold">Live from your Swiggy</div>
-          <div className="flex min-w-0 items-center gap-1 text-xs text-muted"><MapPin className="size-3 shrink-0" aria-hidden /><span className="truncate">{st.address ?? "Your default Swiggy address"}</span></div>
+          <div className="flex min-w-0 items-center gap-1 text-xs text-muted"><MapPin className="size-3 shrink-0" aria-hidden /><span className="truncate">{st.address ? `Delivering to ${st.address}` : "Your default Swiggy address"}</span></div>
         </div>
         <button className="btn-ghost btn-sm shrink-0" onClick={disconnect} disabled={busy} aria-label="Disconnect Swiggy">
           {busy ? <Spinner /> : <><Unplug className="size-3.5" aria-hidden />{compact ? "" : "Disconnect"}</>}

@@ -49,7 +49,8 @@ export function swiggyAvailable(host: string | null) {
 
 export async function readLink(uid: string) {
   const link = open<SwiggyLink>((await cookies()).get(TOKEN_COOKIE)?.value);
-  return link && link.uid === uid ? link : null;
+  // Only the tag ("Home") is shown, never the address line with name and house number.
+  return link && link.uid === uid ? { ...link, address: link.address?.split(" · ")[0] } : null;
 }
 export async function saveLink(link: SwiggyLink) {
   (await cookies()).set(TOKEN_COOKIE, seal(link), cookieOpts("/api", 30 * 86_400));
@@ -229,7 +230,6 @@ async function withAddress(link: SwiggyLink): Promise<SwiggyLink> {
     const data = await swiggySession(link).call<Addresses>("food", "get_addresses", {});
     const a = data.addresses.find((x) => x.id === data.resolution?.defaultAddressId) ?? data.addresses[0];
     if (!a) return { ...link, addressId: undefined, address: undefined };
-    const tag = a.addressTag || a.addressCategory || "Saved address";
-    return { ...link, addressId: a.id, address: `${tag} · ${a.addressLine.split(",")[0].slice(0, 32)}` };
+    return { ...link, addressId: a.id, address: (a.addressTag || a.addressCategory || "Saved address").slice(0, 24) };
   } catch { return link; }
 }
