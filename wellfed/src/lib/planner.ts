@@ -1,5 +1,6 @@
 import "server-only";
 import { generateText, Output, tool, isStepCount } from "ai";
+import { withAI, type Engine } from "./ai";
 import { z } from "zod";
 import { allItems, createMcpSession, DELIVERY_FEE, findItem, healthyItem, type Meal, type TraceEntry } from "./swiggy-mcp";
 
@@ -7,8 +8,12 @@ export type Suggestion = {
   id: string; name: string; vendor: string; server: Meal["server"]; price: number; fee: number; total: number;
   veg: boolean; kcal: number; protein: number; eta: number; healthy: boolean; why: string;
 };
-export type PlanResult = { suggestions: Suggestion[]; note: string; trace: TraceEntry[]; engine: "ai" | "rules" };
-export type PlanInput = { request: string; veg: boolean; budget: number };
+export type PlanResult = { suggestions: Suggestion[]; note: string; trace: TraceEntry[]; engine: string };
+export type PlanInput = { request: string; veg: boolean; budget: number; dislikes?: string };
+
+// Dish words the student said they dislike ("paneer, mushroom").
+const dislikeWords = (d = "") => d.toLowerCase().split(/[,;/]+|\band\b/).map((w) => w.trim()).filter((w) => w.length > 2);
+const disliked = (m: Meal, words: string[]) => words.some((w) => m.name.toLowerCase().includes(w));
 
 const total = (m: Meal) => m.price + DELIVERY_FEE[m.server];
 
@@ -42,7 +47,7 @@ function rulesPick(input: PlanInput, exclude = new Set<string>(), n = 3): Sugges
   const named = allItems().filter((m) => text.split(/\W+/).some((w) => w.length > 3 && !STOP.has(w) && m.name.toLowerCase().includes(w)));
 
   const scored = allItems()
-    .filter((m) => !exclude.has(m.id) && (!input.veg || m.veg) && total(m) <= input.budget)
+    .filter((m) => !exclude.has(m.id) && (!input.veg || m.veg) && total(m) <= input.budget && !disliked(m, dislikeWords(input.dislikes)))
     // Instamart packs only when the student asked for groceries or exam snacks.
     .filter((m) => m.server === "food" || m.tags.some((t) => wanted.has(t) && t !== "snack" && t !== "protein" && t !== "breakfast"))
     .map((m) => {
@@ -62,32 +67,30 @@ function rulesPick(input: PlanInput, exclude = new Set<string>(), n = 3): Sugges
   );
 }
 
-/* ---------- AI: Claude via Vercel AI Gateway, using the Swiggy MCP tools ---------- */
-
-const aiConfigured = () => Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+/* ---------- AI: Groq / Gemini / Claude, calling the Swiggy MCP tools ---------- */
 
 const Picks = z.object({
-  picks: z.array(z.object({ id: z.string(), why: z.string().max(140) })).max(3),
-  note: z.string().max(200),
+  picks: z.array(z.object({ id: z.string(), why: z.string() })).max(3),
+  note: z.string(),
 });
 
-async function aiPick(input: PlanInput) {
+async function aiPick(e: Engine, input: PlanInput) {
   const mcp = createMcpSession();
   const { output } = await generateText({
-    model: process.env.AI_MODEL || "anthropic/claude-sonnet-5.5",
-    abortSignal: AbortSignal.timeout(30_000),
+    model: e.model,
+    abortSignal: AbortSignal.timeout(25_000),
     stopWhen: isStepCount(6),
     system:
-      "You are WellFed's meal planner for an Indian hostel student whose parents fund a monthly food allowance. " +
-      "Use the Swiggy tools to find real options, then pick up to 3. Rules: each option's price plus delivery " +
-      `(food ₹${DELIVERY_FEE.food}, instamart ₹${DELIVERY_FEE.instamart}) must be within the budget; respect veg-only; ` +
+      "You are WellFed, a friendly meal planner for an Indian hostel student whose parents fund a monthly food allowance. " +
+      "Always call the Swiggy tools first to find real options, then pick up to 3 by their exact id. Rules: price plus delivery " +
+      `(food ₹${DELIVERY_FEE.food}, instamart ₹${DELIVERY_FEE.instamart}) must be within the budget; respect veg-only and dislikes; ` +
       "prefer healthy, filling, home-style food unless the student clearly wants a treat; include at least one cheaper option. " +
-      "'why' is one friendly line in plain English (no lecturing). 'note' is one short encouraging line.",
-    prompt: `Student says: "${input.request || "Mess food was bad, need dinner"}". Veg only: ${input.veg}. Budget for this order: ₹${input.budget}.`,
+      "'why' is one short friendly line in Gen-Z-friendly plain English, max 90 characters, no lecturing. 'note' is one short encouraging line.",
+    prompt: `Student says: "${input.request || "Mess food was bad, need dinner"}". Veg only: ${input.veg}. Dislikes: ${input.dislikes || "none"}. Budget for this order: ₹${input.budget}.`,
     tools: {
       search_menu: tool({
-        description: "Swiggy Food: search dishes from nearby restaurants. Returns price, kcal, protein and tags.",
-        inputSchema: z.object({ query: z.string(), veg_only: z.boolean().default(false), max_price: z.number().optional() }),
+        description: "Swiggy Food: search dishes from nearby restaurants. Returns id, price, kcal, protein and tags.",
+        inputSchema: z.object({ query: z.string(), veg_only: z.boolean().optional(), max_price: z.number().optional() }),
         execute: async (a) => mcp.searchMenu(a),
       }),
       search_products: tool({
@@ -98,26 +101,26 @@ async function aiPick(input: PlanInput) {
     },
     output: Output.object({ schema: Picks }),
   });
+  if (!output.picks.length) throw new Error("no picks");
   return { output, trace: mcp.trace };
 }
 
 export async function planMeal(input: PlanInput): Promise<PlanResult> {
-  if (aiConfigured()) {
-    try {
-      const { output, trace } = await aiPick(input);
-      // Never trust the model on prices or rules: re-check every pick against the catalogue.
-      const seen = new Set<string>();
-      const valid = output.picks
-        .map((p) => ({ m: findItem(p.id), why: p.why }))
-        .filter((p): p is { m: Meal; why: string } => !!p.m && !seen.has(p.m.id) && !!seen.add(p.m.id))
-        .filter(({ m }) => total(m) <= input.budget && (!input.veg || m.veg))
-        .map(({ m, why }) => toSuggestion(m, why));
-      if (valid.length) {
-        const fill = rulesPick(input, seen, 3 - valid.length);
-        return { suggestions: [...valid, ...fill], note: output.note, trace, engine: "ai" };
-      }
-    } catch (e) {
-      console.warn("AI planner unavailable, using rules:", (e as Error).message);
+  const ai = await withAI((e) => aiPick(e, input));
+  if (ai) {
+    const { output, trace } = ai.value;
+    // Never trust the model on prices or rules: re-check every pick against the catalogue.
+    const seen = new Set<string>();
+    const words = dislikeWords(input.dislikes);
+    const valid: Suggestion[] = [];
+    for (const p of output.picks) {
+      const m = findItem(p.id);
+      if (!m || seen.has(m.id) || total(m) > input.budget || (input.veg && !m.veg) || disliked(m, words)) continue;
+      seen.add(m.id);
+      valid.push(toSuggestion(m, p.why.slice(0, 120)));
+    }
+    if (valid.length) {
+      return { suggestions: [...valid, ...rulesPick(input, seen, 3 - valid.length)], note: output.note.slice(0, 160), trace, engine: ai.engine };
     }
   }
   const mcp = createMcpSession();
@@ -127,6 +130,6 @@ export async function planMeal(input: PlanInput): Promise<PlanResult> {
   return {
     suggestions,
     note: suggestions.length ? "Picked to keep you full and on budget." : "Nothing fits this budget. Try raising it a little.",
-    trace: mcp.trace, engine: "rules",
+    trace: mcp.trace, engine: "WellFed rules",
   };
 }
