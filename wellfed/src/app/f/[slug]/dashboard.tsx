@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/brand";
 import { daysLeftInMonth, inr, safePerDay } from "@/lib/money";
+import MealPlanner from "./meal-planner";
 
 type Sharing = { meals: boolean; healthy: boolean; balance: boolean };
 type Entry = { kind: "allowance" | "topup" | "treat" | "meal"; amount: number; healthy?: boolean | null; details?: Record<string, unknown> | null; note?: string | null; created_at: string };
@@ -201,6 +202,7 @@ function StudentView({ d, reload }: { d: StudentData; reload: () => Promise<void
           </div>
           {d.balance === 0 && <p className="mt-4 text-sm text-muted">Nothing here yet. Once {d.parent_name ?? "your parent"} adds the allowance, it shows up here.</p>}
         </div>
+        {d.balance > 0 && <MealPlanner slug={d.slug} balance={d.balance} perDay={perDay} onOrdered={reload} />}
         <History ledger={d.ledger} />
       </section>
       <section className="grid content-start gap-6">

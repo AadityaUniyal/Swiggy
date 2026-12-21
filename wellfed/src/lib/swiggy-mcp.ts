@@ -2,130 +2,110 @@ import "server-only";
 
 // Swiggy MCP adapter.
 //
-// Tool names and the split into four servers (Food, Instamart, Dineout,
-// Scenes) mirror Swiggy's published MCP reference
-// (https://mcp.swiggy.com/builders/docs/reference/). Access to the real
-// servers is invite-only, so this module serves a local stub catalogue with
-// the same shape. To go live: replace `callTool` with an MCP client pointed at
-// mcp-staging.swiggy.com/{server} after allowlisting. Nothing else changes.
+// Tool names follow Swiggy's published MCP reference
+// (https://mcp.swiggy.com/builders/docs/reference/): the Food server's
+// search_restaurants / search_menu / update_food_cart / place_food_order and
+// Instamart's search_products / checkout. Access to the real servers is
+// invite-only, so this module serves a local stub with the same shape. To go
+// live: replace `run` with an MCP client pointed at mcp.swiggy.com/{server}
+// after allowlisting. Nothing else changes.
 //
-// Restaurant and product names below are fictional demo data.
+// Restaurant names, prices and nutrition numbers are fictional demo data.
 
-export type ServerName = "food" | "instamart" | "dineout" | "scenes";
+export type ServerName = "food" | "instamart";
 
-export type CatalogItem = {
+export type Meal = {
   id: string;
-  name: string;
-  price: number; // INR, per unit
-  serves?: number; // people one unit serves
-  tags: string[];
+  server: ServerName;
   vendor: string;
-  veg?: boolean;
+  name: string;
+  price: number; // INR incl. packaging
+  veg: boolean;
+  kcal: number;
+  protein: number; // grams
+  tags: string[];
+  eta: number; // minutes
 };
 
-const FOOD: CatalogItem[] = [
-  { id: "f-pz-1", vendor: "Slice Republic", name: "Large Farmhouse Pizza", price: 449, serves: 3, tags: ["pizza", "party", "veg"], veg: true },
-  { id: "f-pz-2", vendor: "Slice Republic", name: "Large Chicken Tikka Pizza", price: 529, serves: 3, tags: ["pizza", "party", "nonveg"], veg: false },
-  { id: "f-mm-1", vendor: "Momo Mountain", name: "Veg Steamed Momos (10 pcs)", price: 129, serves: 1, tags: ["momos", "snack", "veg"], veg: true },
-  { id: "f-mm-2", vendor: "Momo Mountain", name: "Chicken Fried Momos (10 pcs)", price: 169, serves: 1, tags: ["momos", "snack", "nonveg"], veg: false },
-  { id: "f-br-1", vendor: "Biryani Bros", name: "Chicken Dum Biryani Bucket (serves 4)", price: 699, serves: 4, tags: ["biryani", "filling", "nonveg"], veg: false },
-  { id: "f-br-2", vendor: "Biryani Bros", name: "Veg Biryani Bucket (serves 4)", price: 549, serves: 4, tags: ["biryani", "filling", "veg"], veg: true },
-  { id: "f-sn-1", vendor: "Midnight Maggi Point", name: "Masala Maggi + Cold Coffee", price: 109, serves: 1, tags: ["snack", "late-night", "veg"], veg: true },
-  { id: "f-sn-2", vendor: "Fry Day", name: "Loaded Fries Party Box", price: 249, serves: 3, tags: ["snack", "party", "veg"], veg: true },
-  { id: "f-bg-1", vendor: "Burger Barn", name: "Veg Burger Combo", price: 159, serves: 1, tags: ["burger", "veg"], veg: true },
-  { id: "f-bg-2", vendor: "Burger Barn", name: "Crispy Chicken Burger Combo", price: 189, serves: 1, tags: ["burger", "nonveg"], veg: false },
+// "Healthy" = a balanced meal: enough protein, not a calorie bomb, not fried junk.
+export const isHealthy = (m: Meal) => m.protein >= 15 && m.kcal <= 750 && !m.tags.includes("fried");
+
+const FOOD: Meal[] = [
+  { id: "f-dal", server: "food", vendor: "Ghar Ka Khana", name: "Dal tadka, jeera rice, roti & salad", price: 149, veg: true, kcal: 610, protein: 19, tags: ["home-style", "dinner", "filling"], eta: 28 },
+  { id: "f-rajma", server: "food", vendor: "Ghar Ka Khana", name: "Rajma chawal bowl with curd", price: 139, veg: true, kcal: 640, protein: 21, tags: ["home-style", "filling", "comfort"], eta: 28 },
+  { id: "f-paneer", server: "food", vendor: "Pahadi Rasoi", name: "Paneer bhurji, 3 roti & salad", price: 179, veg: true, kcal: 690, protein: 27, tags: ["protein", "dinner", "filling"], eta: 32 },
+  { id: "f-khichdi", server: "food", vendor: "Pahadi Rasoi", name: "Moong dal khichdi with ghee & papad", price: 119, veg: true, kcal: 480, protein: 16, tags: ["light", "home-style", "sick", "comfort"], eta: 30 },
+  { id: "f-chole", server: "food", vendor: "Doon Dhaba", name: "Chole with 2 kulche", price: 129, veg: true, kcal: 720, protein: 18, tags: ["filling", "spicy"], eta: 25 },
+  { id: "f-thali", server: "food", vendor: "Doon Dhaba", name: "Mini veg thali (2 sabzi, dal, rice, roti)", price: 169, veg: true, kcal: 700, protein: 20, tags: ["home-style", "filling", "dinner"], eta: 30 },
+  { id: "f-egg", server: "food", vendor: "Anda Junction", name: "Egg curry with 3 roti", price: 139, veg: false, kcal: 620, protein: 24, tags: ["protein", "dinner", "spicy"], eta: 24 },
+  { id: "f-chk-bowl", server: "food", vendor: "Fit Tiffin", name: "Grilled chicken rice bowl", price: 219, veg: false, kcal: 590, protein: 36, tags: ["protein", "gym", "light"], eta: 35 },
+  { id: "f-chk-curry", server: "food", vendor: "Doon Dhaba", name: "Home-style chicken curry, rice & roti", price: 229, veg: false, kcal: 740, protein: 34, tags: ["protein", "filling", "dinner"], eta: 33 },
+  { id: "f-soya", server: "food", vendor: "Fit Tiffin", name: "Soya chunk & veggie protein bowl", price: 169, veg: true, kcal: 520, protein: 30, tags: ["protein", "gym", "light"], eta: 35 },
+  { id: "f-idli", server: "food", vendor: "Udupi Corner", name: "Idli sambar (4) with chutney", price: 99, veg: true, kcal: 390, protein: 12, tags: ["light", "breakfast", "sick"], eta: 22 },
+  { id: "f-poha", server: "food", vendor: "Udupi Corner", name: "Poha with sprouts & chai", price: 79, veg: true, kcal: 360, protein: 11, tags: ["light", "breakfast", "cheap"], eta: 20 },
+  { id: "f-momos", server: "food", vendor: "Momo Mountain", name: "Veg steamed momos (10)", price: 119, veg: true, kcal: 420, protein: 10, tags: ["snack", "cheap"], eta: 22 },
+  { id: "f-maggi", server: "food", vendor: "Midnight Maggi Point", name: "Masala Maggi & cold coffee", price: 109, veg: true, kcal: 640, protein: 11, tags: ["late-night", "snack", "cheap"], eta: 18 },
+  { id: "f-burger", server: "food", vendor: "Burger Barn", name: "Crispy veg burger & fries", price: 159, veg: true, kcal: 890, protein: 14, tags: ["fried", "craving", "snack"], eta: 25 },
+  { id: "f-chk-burger", server: "food", vendor: "Burger Barn", name: "Fried chicken burger & fries", price: 199, veg: false, kcal: 980, protein: 28, tags: ["fried", "craving"], eta: 25 },
+  { id: "f-pizza", server: "food", vendor: "Slice Republic", name: "Personal farmhouse pizza", price: 199, veg: true, kcal: 820, protein: 22, tags: ["craving", "cheese"], eta: 30 },
+  { id: "f-biryani", server: "food", vendor: "Biryani Bros", name: "Chicken dum biryani (single) with raita", price: 249, veg: false, kcal: 860, protein: 32, tags: ["craving", "filling", "spicy"], eta: 34 },
+  { id: "f-veg-biryani", server: "food", vendor: "Biryani Bros", name: "Veg biryani (single) with raita", price: 189, veg: true, kcal: 760, protein: 15, tags: ["filling", "spicy"], eta: 34 },
+  { id: "f-salad", server: "food", vendor: "Fit Tiffin", name: "Chana & paneer salad bowl", price: 159, veg: true, kcal: 430, protein: 22, tags: ["light", "gym", "protein"], eta: 30 },
 ];
 
-const INSTAMART: CatalogItem[] = [
-  { id: "im-ck-1", vendor: "Instamart · Bakery", name: "Chocolate Truffle Cake 0.5 kg", price: 449, serves: 6, tags: ["cake", "chocolate"] },
-  { id: "im-ck-2", vendor: "Instamart · Bakery", name: "Chocolate Truffle Cake 1 kg", price: 849, serves: 12, tags: ["cake", "chocolate"] },
-  { id: "im-ck-3", vendor: "Instamart · Bakery", name: "Red Velvet Cake 0.5 kg", price: 499, serves: 6, tags: ["cake", "red velvet"] },
-  { id: "im-ck-4", vendor: "Instamart · Bakery", name: "Red Velvet Cake 1 kg", price: 949, serves: 12, tags: ["cake", "red velvet"] },
-  { id: "im-ck-5", vendor: "Instamart · Bakery", name: "Butterscotch Cake 0.5 kg", price: 379, serves: 6, tags: ["cake", "butterscotch"] },
-  { id: "im-ck-6", vendor: "Instamart · Bakery", name: "Butterscotch Cake 1 kg", price: 699, serves: 12, tags: ["cake", "butterscotch"] },
-  { id: "im-dc-1", vendor: "Instamart · Party", name: "Birthday Decor Kit (balloons, banner)", price: 299, tags: ["decor", "birthday"] },
-  { id: "im-dc-2", vendor: "Instamart · Party", name: "Number Candles + Sparklers", price: 99, tags: ["candles", "birthday"] },
-  { id: "im-dc-3", vendor: "Instamart · Party", name: "Party Poppers (4 pack)", price: 149, tags: ["poppers", "party"] },
-  { id: "im-dr-1", vendor: "Instamart · Beverages", name: "Soft Drinks 2.25 L", price: 99, serves: 6, tags: ["drinks"] },
-  { id: "im-dr-2", vendor: "Instamart · Snacks", name: "Chips & Namkeen Party Pack", price: 199, serves: 6, tags: ["snack"] },
+const INSTAMART: Meal[] = [
+  { id: "im-fruit", server: "instamart", vendor: "Instamart", name: "Banana (6) & apples (4) pack", price: 129, veg: true, kcal: 900, protein: 6, tags: ["fruit", "stock-up", "snack"], eta: 12 },
+  { id: "im-curd", server: "instamart", vendor: "Instamart", name: "Curd 400 g & paneer 200 g", price: 135, veg: true, kcal: 620, protein: 44, tags: ["protein", "stock-up"], eta: 12 },
+  { id: "im-oats", server: "instamart", vendor: "Instamart", name: "Oats 500 g & milk 1 L", price: 149, veg: true, kcal: 2400, protein: 90, tags: ["breakfast", "stock-up", "protein"], eta: 12 },
+  { id: "im-eggs", server: "instamart", vendor: "Instamart", name: "Eggs (12) & bread", price: 125, veg: false, kcal: 1300, protein: 84, tags: ["protein", "breakfast", "stock-up"], eta: 12 },
+  { id: "im-makhana", server: "instamart", vendor: "Instamart", name: "Roasted makhana & peanuts (exam snacks)", price: 149, veg: true, kcal: 900, protein: 30, tags: ["snack", "late-night", "exam"], eta: 12 },
 ];
 
-const DINEOUT = [
-  { id: "do-1", vendor: "The Rooftop Dehradun", name: "The Rooftop Dehradun", costForTwo: 1000, tags: ["rooftop", "party"], deal: "15% off with Dineout" },
-  { id: "do-2", vendor: "Café Mountain Brew", name: "Café Mountain Brew", costForTwo: 600, tags: ["cafe", "chill"], deal: "Student 20% off on bills over ₹799" },
-  { id: "do-3", vendor: "Desi Dhaba Co.", name: "Desi Dhaba Co.", costForTwo: 500, tags: ["north indian", "budget"], deal: "Free dessert for groups of 6+" },
-];
+// Stock-up packs last several days, so judge them per serving, not per pack.
+export const healthyItem = (m: Meal) => (m.tags.includes("stock-up") || m.tags.includes("exam") ? m.protein >= 6 : isHealthy(m));
 
-const SCENES = [
-  { id: "sc-1", vendor: "Scenes", name: "Open Mic Comedy Night", price: 299, tags: ["comedy"], when: "Sat 7:00 PM" },
-  { id: "sc-2", vendor: "Scenes", name: "Indie Music Live at Café Mountain Brew", price: 399, tags: ["music", "concert"], when: "Sun 6:30 PM" },
-];
+export const DELIVERY_FEE = { food: 25, instamart: 15 } as const;
 
 export type TraceEntry = { server: ServerName; tool: string; args: unknown; resultSummary: string; ms: number };
 
-function match(items: CatalogItem[], query: string) {
-  const q = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
-  if (!q.length) return items;
-  const hits = items.filter((it) => q.some((w) => it.name.toLowerCase().includes(w) || it.tags.some((t) => t.includes(w))));
-  return hits.length ? hits : items;
+function search(items: Meal[], query: string, vegOnly: boolean, maxPrice?: number) {
+  const words = query.toLowerCase().split(/[\s,]+/).filter((w) => w.length > 2);
+  const pool = items.filter((m) => (!vegOnly || m.veg) && (maxPrice == null || m.price <= maxPrice));
+  if (!words.length) return pool;
+  const hits = pool.filter((m) => words.some((w) => m.name.toLowerCase().includes(w) || m.tags.some((t) => t.includes(w)) || m.vendor.toLowerCase().includes(w)));
+  return hits.length ? hits : pool;
 }
 
-const TOOLS = {
-  food: {
-    search_menu: ({ query = "", veg_only = false }: { query?: string; veg_only?: boolean }) =>
-      match(FOOD, query).filter((i) => !veg_only || i.veg),
-  },
-  instamart: {
-    search_products: ({ query = "" }: { query?: string }) => match(INSTAMART, query),
-  },
-  dineout: {
-    search_restaurants_dineout: ({ max_cost_for_two = 99999 }: { max_cost_for_two?: number }) =>
-      DINEOUT.filter((r) => r.costForTwo <= max_cost_for_two),
-    get_available_slots: ({ restaurant_id, party_size }: { restaurant_id: string; party_size: number }) => ({
-      restaurant_id,
-      party_size,
-      slots: ["7:30 PM", "8:00 PM", "8:30 PM", "9:00 PM"],
-    }),
-  },
-  scenes: {
-    discover_events: ({ query = "" }: { query?: string }) =>
-      SCENES.filter((e) => !query || e.tags.some((t) => query.toLowerCase().includes(t)) || e.name.toLowerCase().includes(query.toLowerCase())),
-  },
-} as const;
+// What the tools return to the model: everything it needs to judge a meal.
+const view = (m: Meal) => ({ id: m.id, vendor: m.vendor, name: m.name, price: m.price, veg: m.veg, kcal: m.kcal, protein_g: m.protein, tags: m.tags, eta_min: m.eta, healthy: healthyItem(m) });
 
 export function createMcpSession() {
   const trace: TraceEntry[] = [];
-  function call<R>(server: ServerName, tool: string, args: Record<string, unknown>, fn: () => R): R {
+  function run<R>(server: ServerName, tool: string, args: Record<string, unknown>, fn: () => R): R {
     const t0 = Date.now();
     const result = fn();
-    const summary = Array.isArray(result) ? `${result.length} results` : "ok";
-    trace.push({ server, tool, args, resultSummary: summary, ms: Date.now() - t0 });
+    trace.push({ server, tool, args, resultSummary: Array.isArray(result) ? `${result.length} results` : "ok", ms: Date.now() - t0 });
     return result;
   }
   return {
     trace,
-    searchMenu: (a: { query?: string; veg_only?: boolean }) => call("food", "search_menu", a, () => TOOLS.food.search_menu(a)),
-    searchProducts: (a: { query?: string }) => call("instamart", "search_products", a, () => TOOLS.instamart.search_products(a)),
-    searchDineout: (a: { max_cost_for_two?: number }) =>
-      call("dineout", "search_restaurants_dineout", a, () => TOOLS.dineout.search_restaurants_dineout(a)),
-    getSlots: (a: { restaurant_id: string; party_size: number }) =>
-      call("dineout", "get_available_slots", a, () => TOOLS.dineout.get_available_slots(a)),
-    discoverEvents: (a: { query?: string }) => call("scenes", "discover_events", a, () => TOOLS.scenes.discover_events(a)),
+    searchMenu: (a: { query?: string; veg_only?: boolean; max_price?: number }) =>
+      run("food", "search_menu", a, () => search(FOOD, a.query ?? "", !!a.veg_only, a.max_price).map(view)),
+    searchProducts: (a: { query?: string; max_price?: number }) =>
+      run("instamart", "search_products", a, () => search(INSTAMART, a.query ?? "", false, a.max_price).map(view)),
   };
 }
 export type McpSession = ReturnType<typeof createMcpSession>;
 
-// Price lookup used to re-price any plan, so the model can never invent prices.
-export function priceOf(id: string): { item: CatalogItem | null; dineout?: (typeof DINEOUT)[number]; event?: (typeof SCENES)[number] } {
-  return {
-    item: FOOD.find((i) => i.id === id) ?? INSTAMART.find((i) => i.id === id) ?? null,
-    dineout: DINEOUT.find((d) => d.id === id),
-    event: SCENES.find((e) => e.id === id),
-  };
-}
+export const findItem = (id: string) => FOOD.find((m) => m.id === id) ?? INSTAMART.find((m) => m.id === id) ?? null;
+export const allItems = () => [...FOOD, ...INSTAMART];
 
-// Simulated order placement, named after the real tools.
-export function placeOrderRef(server: ServerName) {
-  const tool = { food: "place_food_order", instamart: "checkout", dineout: "book_table", scenes: "place_event_order" }[server];
-  return { tool, ref: `${server.toUpperCase().slice(0, 2)}-${Math.random().toString(36).slice(2, 8).toUpperCase()}` };
+// Simulated checkout, recorded with the real tool names.
+export function placeOrder(item: Meal) {
+  const trace: TraceEntry[] = [];
+  const orderTool = item.server === "food" ? "place_food_order" : "checkout";
+  if (item.server === "food") trace.push({ server: "food", tool: "update_food_cart", args: { item_id: item.id, quantity: 1 }, resultSummary: "cart updated", ms: 1 });
+  const ref = `${item.server === "food" ? "SW" : "IM"}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  trace.push({ server: item.server, tool: orderTool, args: { payment: "wellfed_allowance" }, resultSummary: `order ${ref}`, ms: 2 });
+  return { ref, eta: item.eta, trace };
 }
