@@ -1,14 +1,19 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Flame, Gift, HandCoins, ScanLine, Trophy, UtensilsCrossed, Wallet } from "lucide-react";
-import { Bar, IconTile, Section, Stat, useNow, type Icon } from "@/components/ui";
+import { ArrowRight, Camera, HandCoins, Leaf } from "lucide-react";
+import { Bar, Food, Section, Stat, api, useNow } from "@/components/ui";
+import { ART } from "@/lib/food-art";
 import { daysLeftInMonth, forecast, greeting, inr, safePerDay, shortDate } from "@/lib/money";
+import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
-import { LedgerRow } from "./parts";
+import { PickCard, nowRequest, useCheckout } from "./checkout";
+import { LedgerRow, cleanNote } from "./parts";
 
-const todayLine = (now: number) => new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+const todayLine = (now: number) => new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const monthEnd = (now: number) => { const d = new Date(now); return shortDate(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+const sameDay = (iso: string, now: number) => new Date(iso).toDateString() === new Date(now).toDateString();
 
 export default function StudentHome({ profile, family }: { profile: Profile; family: StudentFamily }) {
   const now = useNow();
@@ -18,68 +23,41 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
   const perDay = safePerDay(family.balance, days);
   const fc = forecast(family.balance, family.ledger);
   const base = Math.max(family.monthly_allowance ?? 0, family.month.funded, family.balance, 1);
-  const todaySpent = family.ledger.filter((e) => e.kind === "meal" && new Date(e.created_at).toDateString() === new Date(now).toDateString()).reduce((s, e) => s - e.amount, 0);
+  const todaySpent = family.ledger.filter((e) => e.kind === "meal" && sameDay(e.created_at, now)).reduce((s, e) => s - e.amount, 0);
   const leftToday = Math.max(0, perDay - todaySpent);
+  const messToday = family.ledger.find((e) => e.kind === "mess" && sameDay(e.created_at, now));
   const latestNote = family.ledger.find((e) => (e.kind === "treat" || e.kind === "topup" || e.kind === "bonus") && now - Date.parse(e.created_at) < 3 * 86_400_000);
-  const toBonus = family.healthy_bonus > 0 ? 5 - (family.streak % 5) : null;
+  const inStreak = family.streak % 5 || (family.streak > 0 ? 5 : 0);
   const weekHealthy = family.week.meals ? Math.round((100 * family.week.healthy) / family.week.meals) : null;
   const empty = family.balance === 0 && family.month.funded === 0;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div>
-        <p className="text-sm text-muted">{todayLine(now)}</p>
-        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight lg:text-[32px]">{greeting(new Date(now))}, {first}</h1>
+        <span className="sticker bg-surface">{todayLine(now)}</span>
+        <h1 className="mt-2 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight lg:text-[40px]">{greeting(new Date(now))}, {first}</h1>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-        <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr] lg:items-start">
+        <div className="grid grid-cols-1 gap-6">
           {empty ? (
-            <div className="card animate-rise grid gap-4 p-6">
-              <IconTile icon={Wallet} tone="accent" size={44} />
-              <div>
-                <h2 className="font-display text-xl font-semibold tracking-tight">{family.parent ? `Waiting for ${parentName} to add your allowance` : "Your food wallet is empty"}</h2>
-                <p className="mt-1 text-sm text-muted">
-                  {family.parent ? "It shows up here the moment it lands. Meanwhile, log mess meals to start a healthy streak."
-                    : "Invite a parent to fund your monthly food allowance. It takes them a minute."}
-                </p>
-              </div>
-              {!family.parent && <Link href="/app/family" className="btn w-full sm:w-fit">Invite a parent</Link>}
+            <div className="card pop animate-rise relative overflow-hidden bg-sun-soft p-6">
+              <Food src={ART.money} size={88} tile={false} className="animate-float absolute -right-2 -top-2" />
+              <h2 className="max-w-[16rem] font-display text-2xl font-extrabold leading-tight tracking-tight">{family.parent ? `Waiting for ${parentName} to add your allowance` : "Your food wallet is empty"}</h2>
+              <p className="mt-2 max-w-sm text-sm text-ink-2">
+                {family.parent ? "It shows up here the moment it lands. Meanwhile, log mess meals to start a healthy streak."
+                  : "Invite a parent to fund your monthly food allowance. It takes them a minute."}
+              </p>
+              {!family.parent && <Link href="/app/family" className="btn mt-5 w-full sm:w-fit">Invite a parent</Link>}
             </div>
           ) : (
-            <div className="card animate-rise p-6">
-              <div className="eyebrow">Safe to spend today</div>
-              <div className="num mt-2 font-display text-[3.4rem] font-semibold leading-none tracking-tight">{inr(leftToday)}</div>
-              <p className="num mt-2 text-sm text-muted">
-                {inr(family.balance)} left · {days} day{days === 1 ? "" : "s"} to go{todaySpent > 0 ? ` · ${inr(todaySpent)} spent today` : ""}
-              </p>
-              <Bar value={family.balance / base} tone={fc.lasts ? "accent" : "bad"} className="mt-5 h-2" />
-              <div className="mt-4 flex items-start gap-2 text-sm">
-                <span className={`mt-1.5 size-2 shrink-0 rounded-full ${fc.pace === 0 ? "bg-subtle" : fc.lasts ? "bg-ok" : "bg-bad"}`} aria-hidden />
-                <span className={fc.lasts ? "text-ink-2" : "text-bad"}>
-                  {fc.pace === 0 ? "No deliveries this week. Your allowance is resting."
-                    : fc.lasts ? `On track to last till ${monthEnd(now)} at ${inr(fc.pace)} a day.`
-                    : `At ${inr(fc.pace)} a day this runs out on ${shortDate(fc.runOut!)}. Keep it under ${inr(perDay)} a day.`}
-                </span>
-              </div>
-            </div>
+            <MoneyCard balance={family.balance} days={days} leftToday={leftToday} todaySpent={todaySpent} perDay={perDay} base={base}
+              lasts={fc.lasts} pace={fc.pace} runOut={fc.runOut} monthEnd={monthEnd(now)} />
           )}
 
-          <div className="grid grid-cols-3 gap-3">
-            <Action href="/app/scan" icon={ScanLine} label="Scan mess" hint="Is it worth it?" />
-            <Action href="/app/order" icon={UtensilsCrossed} label="Order food" hint="Within budget" />
-            <Action href={family.parent ? "/app/wallet?ask=1" : "/app/family"} icon={HandCoins} label="Top-up" hint={parentName ? `Ask ${parentName}` : "Invite first"} />
-          </div>
+          <TonightCard mess={messToday} />
 
-          {latestNote && (
-            <div className="card animate-rise flex items-center gap-3 p-4">
-              <IconTile icon={latestNote.kind === "bonus" ? Trophy : Gift} tone={latestNote.kind === "bonus" ? "ok" : "accent"} />
-              <div className="min-w-0 flex-1 text-sm">
-                <div className="font-semibold">{latestNote.kind === "bonus" ? `Streak bonus: +${inr(latestNote.amount)}` : `${parentName ?? "Your parent"} sent ${inr(latestNote.amount)}`}</div>
-                {latestNote.note && <div className="truncate text-muted">“{latestNote.note}”</div>}
-              </div>
-            </div>
-          )}
+          {family.balance >= 60 && <Picks family={family} budget={Math.min(family.balance, Math.max(150, Math.min(leftToday || perDay, 400)))} />}
 
           {family.ledger.length > 0 && (
             <Section title="Recent activity" action={<Link href="/app/wallet" className="link">See all</Link>} className="max-lg:order-last">
@@ -88,50 +66,139 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
           )}
         </div>
 
-        <div className="grid gap-6">
-          <div className="card p-5">
+        <div className="grid grid-cols-1 gap-6">
+          {latestNote && (
+            <div className="card animate-rise flex items-center gap-3 bg-pink-soft p-4">
+              <Food src={latestNote.kind === "bonus" ? ART.party : ART.money} size={52} tone="pink" />
+              <div className="min-w-0 flex-1 text-sm">
+                <div className="font-bold">{latestNote.kind === "bonus" ? `Streak bonus: +${inr(latestNote.amount)}` : `${parentName ?? "Your parent"} sent ${inr(latestNote.amount)}`}</div>
+                {cleanNote(latestNote.note) && <div className="truncate text-ink-2">“{cleanNote(latestNote.note)}”</div>}
+              </div>
+            </div>
+          )}
+
+          <div className="card relative overflow-hidden p-5">
             <div className="flex items-center gap-3">
-              <IconTile icon={Flame} tone={family.streak > 0 ? "warn" : "neutral"} />
+              <Food src={ART.fire} size={52} tone={family.streak > 0 ? "sun" : "neutral"} className={family.streak > 0 ? "" : "grayscale"} />
               <div className="min-w-0">
-                <div className="font-semibold">{family.streak > 0 ? `${family.streak} healthy meal${family.streak === 1 ? "" : "s"} in a row` : "Start a healthy streak"}</div>
+                <div className="font-display text-lg font-extrabold leading-tight">{family.streak > 0 ? `${family.streak} healthy in a row` : "Start a healthy streak"}</div>
                 <div className="text-[13px] text-muted">
-                  {toBonus != null ? `${toBonus} more for a ${inr(family.healthy_bonus)} bonus from ${parentName}` : "Good mess meals and healthy orders both count."}
+                  {family.healthy_bonus > 0 ? `${5 - inStreak || 5} more for a ${inr(family.healthy_bonus)} bonus from ${parentName}` : "Good mess meals and healthy orders both count."}
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex gap-1.5" aria-label={`${family.streak % 5} of 5 towards the next bonus`}>
+            <div className="mt-4 grid grid-cols-5 gap-1.5" aria-label={`${inStreak} of 5 towards the next bonus`}>
               {Array.from({ length: 5 }).map((_, i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < family.streak % 5 || (family.streak > 0 && family.streak % 5 === 0) ? "bg-warn" : "bg-sunken"}`} />
+                <span key={i} className={`grid h-8 place-items-center rounded-lg border-2 border-ink text-xs font-extrabold transition-colors ${i < inStreak ? "bg-sun" : "bg-surface text-subtle"}`}>
+                  {i === 4 ? "₹" : i + 1}
+                </span>
               ))}
             </div>
           </div>
 
           <Section title="This week">
             <div className="card overflow-hidden p-0">
-              <div className="grid grid-cols-2 divide-x divide-line">
+              <div className="grid grid-cols-2 divide-x-2 divide-ink">
                 <Stat label="Meals logged" value={family.week.meals} />
                 <Stat label="Healthy" value={weekHealthy == null ? "–" : `${weekHealthy}%`} tone={weekHealthy != null && weekHealthy >= 60 ? "ok" : undefined} />
               </div>
-              <div className="grid grid-cols-2 divide-x divide-line border-t border-line">
+              <div className="grid grid-cols-2 divide-x-2 divide-ink border-t-2 border-ink">
                 <Stat label="Mess meals" value={family.week.mess} sub="₹0 each" />
                 <Stat label="On delivery" value={inr(family.week.spent)} />
               </div>
             </div>
           </Section>
+
+          {!empty && (
+            <Link href={family.parent ? "/app/wallet?ask=1" : "/app/family"} className="card press flex items-center gap-3 p-4 hover:bg-sunken">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl border-[1.5px] border-ink bg-sky-soft"><HandCoins className="size-5" strokeWidth={2.2} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{family.parent ? `Ask ${parentName} for a top-up` : "Invite a parent"}</span>
+                <span className="block text-[13px] text-muted">{fc.lasts ? "For exam week, a trip or a treat" : "You're on pace to run short this month"}</span>
+              </span>
+              <ArrowRight className="size-5" strokeWidth={2.4} />
+            </Link>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function Action({ href, icon, label, hint }: { href: string; icon: Icon; label: string; hint: string }) {
+function MoneyCard({ balance, days, leftToday, todaySpent, perDay, base, lasts, pace, runOut, monthEnd }: {
+  balance: number; days: number; leftToday: number; todaySpent: number; perDay: number; base: number; lasts: boolean; pace: number; runOut: Date | null; monthEnd: string;
+}) {
+  const used = leftToday === 0 && todaySpent > 0;
   return (
-    <Link href={href} className="card tap grid gap-3 p-4 transition hover:shadow-[0_0_0_1px_var(--color-line-strong),0_4px_12px_rgba(17,17,24,0.06)]">
-      <IconTile icon={icon} tone="accent" />
-      <span>
-        <span className="block text-sm font-semibold leading-tight">{label}</span>
-        <span className="block truncate text-xs text-muted">{hint}</span>
+    <div className="card pop animate-rise relative overflow-hidden bg-lime p-6">
+      <Food src={ART.money} size={92} tile={false} className="animate-float pointer-events-none absolute -right-1 -top-1" />
+      <div className="eyebrow text-ink">{used ? "Today's budget is used" : "Safe to spend today"}</div>
+      <div className="num mt-2 font-display text-[3.6rem] font-extrabold leading-none tracking-tight">{inr(used ? balance : leftToday)}</div>
+      <p className="num mt-2 text-sm font-semibold text-ink-2">
+        {used ? `left for the month · ${inr(todaySpent)} spent today, ${inr(perDay)} back tomorrow`
+          : `${inr(balance)} left · ${days} day${days === 1 ? "" : "s"} to go${todaySpent > 0 ? ` · ${inr(todaySpent)} spent today` : ""}`}
+      </p>
+      <Bar value={balance / base} tone={lasts ? "neutral" : "bad"} className="mt-5 h-3.5" />
+      <p className={`mt-3 text-sm font-semibold ${lasts ? "text-ink" : "text-bad"}`}>
+        {pace === 0 ? "No deliveries this week. Your allowance is resting."
+          : lasts ? `On track to last till ${monthEnd} at ${inr(pace)} a day.`
+          : `At ${inr(pace)} a day this runs out on ${shortDate(runOut!)}. Keep it under ${inr(perDay)} a day.`}
+      </p>
+    </div>
+  );
+}
+
+function TonightCard({ mess }: { mess?: StudentFamily["ledger"][number] }) {
+  if (mess) {
+    const title = mess.details?.title ?? "Mess meal";
+    return (
+      <Link href="/app/scan" className="card press flex items-center gap-4 bg-sky-soft p-4">
+        <Food src={ART.mess} size={64} tone="sky" />
+        <span className="min-w-0 flex-1">
+          <span className="eyebrow text-ink">Today at the mess</span>
+          <span className="mt-0.5 block truncate font-display text-lg font-bold leading-tight">{title.replace(/^Mess:\s*/, "")}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
+            {mess.healthy ? <><Leaf className="size-3.5 text-ok" aria-hidden />Healthy · ₹0 spent</> : "₹0 spent"}
+          </span>
+        </span>
+      </Link>
+    );
+  }
+  return (
+    <Link href="/app/scan" className="card pop-sm press relative flex items-center gap-4 overflow-hidden bg-sky-soft p-5">
+      <span className="min-w-0 flex-1">
+        <span className="eyebrow text-ink">Before you order</span>
+        <span className="mt-1 block font-display text-xl font-extrabold leading-tight tracking-tight">What&apos;s at the mess?</span>
+        <span className="mt-1 block text-[13px] text-ink-2">Snap the menu board. We&apos;ll tell you if it&apos;s worth eating.</span>
+        <span className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl border-2 border-ink bg-ink px-4 text-sm font-bold text-white"><Camera className="size-4" strokeWidth={2.4} />Scan the mess</span>
       </span>
+      <Food src={ART.camera} size={88} tile={false} className="animate-float shrink-0" />
     </Link>
+  );
+}
+
+// A few ready-to-order picks for this time of day, from the same planner as the Order tab.
+function Picks({ family, budget }: { family: StudentFamily; budget: number }) {
+  const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [failed, setFailed] = useState(false);
+  const req = nowRequest();
+  const checkout = useCheckout(family);
+
+  useEffect(() => {
+    let live = true;
+    api<PlanResult>("/api/plan", { request: req.text, budget }).then((r) => { if (live) setPlan(r); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [req.text, budget]);
+
+  if (failed) return null;
+  return (
+    <Section title={<>{req.label} <span className="num text-muted">under {inr(budget)}</span></>} action={<Link href="/app/order" className="link">More</Link>}>
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 pt-0.5 no-scrollbar lg:mx-0 lg:px-0">
+        {plan ? (plan.suggestions.length ? plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} compact busy={checkout.busy} onOrder={checkout.start} />)
+          : <p className="px-1 text-sm text-muted">Nothing fits under {inr(budget)} right now. <Link href="/app/order" className="link">Browse more</Link></p>)
+          : [0, 1, 2].map((i) => <div key={i} className="skeleton h-[204px] w-[170px] shrink-0" />)}
+      </div>
+      {checkout.sheets}
+    </Section>
   );
 }
