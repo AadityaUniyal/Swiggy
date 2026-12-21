@@ -12,12 +12,13 @@ export function db() {
 
 // Map Postgres exceptions raised in the RPC functions to friendly messages.
 const MESSAGES: Record<string, string> = {
-  pool_not_found: "This pool doesn't exist.",
-  not_organizer: "Only the organiser can do this.",
-  pool_closed: "Orders are already placed for this pool.",
-  pool_full: "This pool already has 40 contributors.",
-  not_planned: "Create a plan before placing orders.",
-  event_in_past: "The celebration time is in the past.",
+  family_not_found: "This WellFed account doesn't exist.",
+  not_allowed: "You don't have access to this. Use the link from your own device.",
+  bad_invite: "That invite code is wrong or has already been used.",
+  parent_already_joined: "A parent has already joined.",
+  insufficient_balance: "Not enough left in the allowance for this meal.",
+  bad_amount: "That amount isn't allowed.",
+  bad_kind: "Unknown payment type.",
 };
 
 export function dbError(message: string) {
