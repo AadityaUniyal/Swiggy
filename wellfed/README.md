@@ -2,7 +2,7 @@
 
 **Parents fund it. Students eat well. Nobody nags.**
 
-A prototype for Swiggy's *Food for Thought 2.0* challenge. WellFed is a monthly food allowance that parents pay
+WellFed is a monthly food allowance that parents pay
 for a hostel student to spend on Swiggy, plus a weekly check-in for parents that respects the student's privacy.
 
 ## How it works
@@ -56,9 +56,10 @@ npm run dev
 | `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` | optional | Vercel AI Gateway fallback |
 | `NEXT_PUBLIC_GOOGLE_AUTH=on` | optional | Shows "Continue with Google" once the provider is set up in Supabase |
 
-## Not real (yet)
+## Launch status
 
-- Payments are simulated (`DEMO-UPI-…` refs) and orders are simulated (stub MCP).
-- Restaurants, prices and nutrition numbers are made up.
-- The live version would need a UPI gateway webhook before crediting the ledger, a reserve → place order →
-  release-on-failure flow for orders, and Swiggy MCP allowlisting.
+WellFed runs in **test mode**:
+
+- Payments use test references (`DEMO-UPI-…`). Going live means crediting the ledger only after a UPI gateway webhook confirms.
+- Orders go through the local Swiggy MCP stub with sample restaurants, prices and nutrition. Going live means Swiggy MCP
+  access and a reserve → place order → release-on-failure flow.
