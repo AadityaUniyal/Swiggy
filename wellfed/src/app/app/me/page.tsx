@@ -44,12 +44,12 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
 
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-7">
-      <div className="flex items-center gap-4">
-        <EmojiAvatar emoji={avatar} size={72} />
+      <div className={`card pop flex items-center gap-4 p-5 ${student ? "bg-lime" : "bg-pink"}`}>
+        <EmojiAvatar emoji={avatar} role={p.role} size={76} className="bg-surface!" />
         <div className="min-w-0">
-          <h1 className="truncate font-display text-[26px] font-semibold leading-tight tracking-tight">{p.full_name}</h1>
-          <p className="truncate text-sm text-muted">{email}</p>
-          <span className="chip mt-1.5 bg-accent-soft text-accent-ink">{student ? "Student" : "Parent"}</span>
+          <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight">{p.full_name}</h1>
+          <p className="truncate text-sm font-semibold text-ink-2">{email}</p>
+          <span className="sticker mt-1.5 max-w-full bg-surface"><span className="truncate">{student ? `Student${p.college ? ` · ${p.college}` : ""}` : "Parent"}</span></span>
         </div>
       </div>
 
@@ -64,7 +64,7 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
             <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1">
               {AVATARS.map((a) => (
                 <button key={a} onClick={() => setAvatar(a)} aria-label={`Avatar ${a}`} aria-pressed={avatar === a}
-                  className={`grid size-11 shrink-0 place-items-center rounded-full text-[22px] transition active:scale-95 ${avatar === a ? "bg-accent-soft ring-2 ring-accent" : "bg-sunken hover:bg-line"}`}>{a}</button>
+                  className={`grid size-12 shrink-0 place-items-center rounded-full border-2 text-[24px] transition active:scale-95 ${avatar === a ? "border-ink bg-lime shadow-[2px_2px_0_var(--color-ink)]" : "border-transparent bg-sunken hover:border-ink"}`}>{a}</button>
               ))}
             </div>
           </div>
@@ -94,20 +94,20 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
 
       {dirty && (
         <div className="animate-rise sticky bottom-24 z-20 lg:bottom-6">
-          <button className="btn w-full shadow-[0_10px_30px_rgba(59,59,245,0.3)]" disabled={busy || !name.trim()} onClick={save}>{busy ? <><Spinner /> Saving…</> : "Save changes"}</button>
+          <button className="btn w-full" disabled={busy || !name.trim()} onClick={save}>{busy ? <><Spinner /> Saving…</> : "Save changes"}</button>
         </div>
       )}
 
       <Section title="About">
         <div className="group-list">
-          <Row icon={ShieldCheck} tone="accent" title="Your privacy" href={student ? "/app/family" : undefined}
+          <Row icon={ShieldCheck} tone="lime" title="Your privacy" href={student ? "/app/family" : undefined}
             sub={student ? "Parents only see the numbers you switch on" : "You see totals your child shares, never their orders"} />
-          <Row icon={FlaskConical} tone="warn" title="Test mode" sub="Payments and orders are simulated while we launch" />
-          <Row icon={Sparkles} tone="neutral" title="WellFed 1.0" sub="Made in Dehradun for hostel students" />
+          <Row icon={FlaskConical} tone="sun" title="Test mode" sub="Payments and orders are simulated while we launch" />
+          <Row icon={Sparkles} tone="sky" title="WellFed 1.0" sub="Made in Dehradun for hostel students" />
         </div>
       </Section>
 
-      <button className="btn-ghost text-bad" onClick={signOut}><LogOut className="size-[18px]" aria-hidden />Sign out</button>
+      <button className="btn-ghost text-bad hover:bg-bad-soft" onClick={signOut}><LogOut className="size-[18px]" aria-hidden />Sign out</button>
     </div>
   );
 }
