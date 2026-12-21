@@ -1,12 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Worker } from "tesseract.js";
 import { useRouter } from "next/navigation";
 import { CircleCheck, CirclePlus, CircleX, ImagePlus, RotateCcw, X } from "lucide-react";
 import { Alert, Food, Ring, Spinner, api } from "@/components/ui";
 import { ART, dishArt } from "@/lib/food-art";
 import { inr } from "@/lib/money";
+import type { PlanResult } from "@/lib/planner";
+import type { StudentFamily } from "@/lib/types";
 import { useApp } from "../app-context";
+import { PickCard, useCheckout } from "../checkout";
+import { MESS_REQUEST, budgetSteps, getPicks, prefetchPicks } from "../picks";
 
 type Result = {
   items: string[]; score: number; protein: "low" | "ok" | "good"; healthy: boolean; verdict: "eat" | "eat_plus" | "skip";
@@ -27,13 +32,22 @@ async function toJpeg(file: File, max = 1600): Promise<Photo> {
 }
 
 // Read the text on the menu board on the phone itself (used when no vision AI is set up on the server).
+// The reader (~10 MB, first visit only) starts loading as soon as Scan opens and
+// stays ready, so a photo reads in seconds instead of ~20 s.
+let reader: Promise<Worker> | null = null;
+let onRead: ((p: number) => void) | null = null;
+function warmReader() {
+  reader ??= import("tesseract.js").then(({ createWorker }) => createWorker("eng", 1, {
+    logger: (m: { status: string; progress: number }) => { if (m.status === "recognizing text") onRead?.(m.progress); },
+  }));
+  reader.catch(() => { reader = null; });
+  return reader;
+}
 async function readBoard(image: string, onProgress: (p: number) => void) {
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("eng", 1, {
-    logger: (m: { status: string; progress: number }) => { if (m.status === "recognizing text") onProgress(m.progress); },
-  });
+  const worker = await warmReader();
+  onRead = onProgress;
   try { return (await worker.recognize(image)).data.text; }
-  finally { await worker.terminate(); }
+  finally { onRead = null; }
 }
 
 const VERDICT: Record<Result["verdict"], { title: string; sub: string; bg: string; ring: string; icon: typeof CircleCheck }> = {
@@ -45,7 +59,12 @@ const EXAMPLES = ["Rajma, rice, salad, curd", "Dal, roti, rice, bhindi", "Puri, 
 
 export default function MessCheck() {
   const router = useRouter();
-  const { refresh, toast } = useApp();
+  const { me, refresh, toast } = useApp();
+  const family = me?.family ?? null;
+  const veg = me?.profile?.veg ?? false;
+  // The "mess was bad" picks, shown right on the verdict when it says skip.
+  const messQuery = family ? { request: MESS_REQUEST, veg, budget: budgetSteps(family.balance).initial } : null;
+  const [picks, setPicks] = useState<PlanResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -54,6 +73,11 @@ export default function MessCheck() {
   const [result, setResult] = useState<Result | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
+  useEffect(() => {
+    const t = setTimeout(() => { warmReader().catch(() => {}); }, 400);
+    return () => clearTimeout(t);
+  }, []);
+
   async function pick(f?: File | null) {
     if (!f) return;
     setErr(null);
@@ -61,7 +85,9 @@ export default function MessCheck() {
   }
 
   async function check() {
-    setBusy("check"); setErr(null); setResult(null); setOcrPct(null);
+    setBusy("check"); setErr(null); setResult(null); setOcrPct(null); setPicks(null);
+    // Search Swiggy while the menu is being judged, so a "skip" verdict comes with food ready.
+    if (messQuery) prefetchPicks(messQuery);
     try {
       const image = photo ? { data: photo.data, mediaType: photo.mediaType } : undefined;
       let r = await api<Result & { needs_ocr?: boolean }>("/api/mess/check", { text: text.trim() || undefined, image });
@@ -71,6 +97,7 @@ export default function MessCheck() {
         r = await api<Result>("/api/mess/check", { ocr });
       }
       setResult(r);
+      if (r.verdict === "skip" && r.items.length && messQuery) getPicks(messQuery).then(setPicks, () => {});
     } catch (e) { setErr((e as Error).message); }
     setBusy(null); setOcrPct(null);
   }
@@ -137,6 +164,8 @@ export default function MessCheck() {
 
         {err && <Alert kind="err">{err}</Alert>}
 
+        {result.verdict === "skip" && !unread && family && <VerdictPicks family={family} plan={picks} />}
+
         <div className="grid gap-2.5">
           {result.verdict === "eat_plus" && result.addon_item && (
             <button className="btn" disabled={!!busy} onClick={() => logMess(result.ticket, result.addon_item)}>
@@ -149,8 +178,8 @@ export default function MessCheck() {
             </button>
           )}
           {!unread && (
-            <button className={result.verdict === "skip" ? "btn" : "btn-ghost"} disabled={!!busy} onClick={() => router.push("/app/order?mood=mess")}>
-              Find something to order instead
+            <button className={result.verdict === "skip" && !family ? "btn" : "btn-ghost"} disabled={!!busy} onClick={() => router.push("/app/order?mood=mess")}>
+              {result.verdict === "skip" && family ? "See more options" : "Find something to order instead"}
             </button>
           )}
           <button className={unread ? "btn" : "mt-1 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-muted hover:text-ink"} onClick={() => { setResult(null); if (unread) setPhoto(null); }}>
@@ -215,5 +244,24 @@ export default function MessCheck() {
         </span>
       </button>
     </div>
+  );
+}
+
+// Skip verdict: the best two orders, one tap away (same picks as Order → "Mess was bad").
+function VerdictPicks({ family, plan }: { family: StudentFamily; plan: PlanResult | null }) {
+  const checkout = useCheckout(family);
+  return (
+    <section className="grid grid-cols-1 gap-3" aria-busy={!plan}>
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 className="font-display text-xl font-extrabold tracking-tight">Order this instead</h2>
+        {plan?.source === "swiggy" && <span className="sticker bg-sun">Live on Swiggy</span>}
+      </div>
+      {!plan ? <div className="skeleton h-48" /> : plan.suggestions.length === 0
+        ? <Alert kind="info">Nothing fits today&apos;s budget. Try See more options.</Alert>
+        : <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {plan.suggestions.slice(0, 2).map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
+          </div>}
+      {checkout.sheets}
+    </section>
   );
 }
