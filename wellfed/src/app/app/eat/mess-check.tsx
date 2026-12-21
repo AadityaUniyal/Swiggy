@@ -54,14 +54,10 @@ export default function MessCheck({ onSkip }: { onSkip: () => void }) {
   async function logMess(ticket?: string, thenOrder?: { id: string; name: string }) {
     setBusy("log"); setErr(null);
     try {
-      const r = await api<{ bonus: number; streak: number }>("/api/mess/log", ticket ? { ticket } : { quick: true });
-      if (thenOrder) {
-        const o = await api<{ eta: number; bonus: number }>("/api/order", { item_id: thenOrder.id });
-        toast(`Mess logged + ${thenOrder.name} on the way (~${o.eta} min) 🛵`);
-        if (o.bonus) toast(`Streak bonus +${inr(o.bonus)} 🎉`, "party");
-      } else {
-        toast(r.streak > 0 ? `Mess meal logged · 🔥 ${r.streak} healthy in a row` : "Mess meal logged · ₹0 spent 💚");
-      }
+      const r = await api<{ bonus: number; streak: number; eta?: number }>("/api/mess/log",
+        ticket ? { ticket, with_addon: !!thenOrder } : { quick: true });
+      if (thenOrder) toast(`Mess + ${thenOrder.name} on the way (~${r.eta ?? 20} min) 🛵 counts as a healthy meal`);
+      else toast(r.streak > 0 ? `Mess meal logged · 🔥 ${r.streak} healthy in a row` : "Mess meal logged · ₹0 spent 💚");
       if (r.bonus) toast(`Streak bonus +${inr(r.bonus)} 🎉`, "party");
       setResult(null); setPhoto(null); setText("");
       await refresh();

@@ -20,6 +20,6 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Add a photo or type the menu.");
   const result = await analyseMess({ ...parsed.data, veg: !!me.data?.profile?.veg });
-  const ticket = makeTicket({ uid: user.id, healthy: result.healthy, score: result.score, items: result.items.slice(0, 8) });
+  const ticket = makeTicket({ uid: user.id, healthy: result.healthy, score: result.score, items: result.items.slice(0, 8), addon_id: result.addon_item?.id });
   return Response.json({ ...result, ticket });
 }
