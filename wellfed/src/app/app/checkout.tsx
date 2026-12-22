@@ -39,7 +39,7 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
   if (compact) {
     return (
       <button onClick={() => onOrder(s)} disabled={busy}
-        className="card pop-sm press grid w-[170px] shrink-0 snap-start content-start gap-2 p-3 text-left">
+        className="card pop-sm press grid w-[170px] shrink-0 snap-start content-start gap-2 p-3 text-left lg:w-auto">
         <Dish s={s} size={64} tone={TILE[i % TILE.length]} />
         <div className="line-clamp-2 min-h-[2.5em] text-sm font-bold leading-tight">{s.name}</div>
         <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><VegMark veg={s.veg} />{eta(s) ? <><Clock className="size-3" aria-hidden />{eta(s)}</> : <span className="truncate">{s.vendor}</span>}</div>

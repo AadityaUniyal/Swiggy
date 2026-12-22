@@ -17,6 +17,10 @@ type Product = {
   variations?: { spinId?: string; quantityDescription?: string; displayName?: string; price?: { mrp?: number; offerPrice?: number }; isInStockAndAvailable?: boolean; imageUrl?: string; sla?: { value?: number; unit?: string }; vegClassifier?: string }[];
 };
 
+// Menu names often end in square-bracket pack notes ("Fried Idli [ 3 pic]"). Round
+// brackets stay: "(Half)" says what the price buys.
+const dishName = (n: string) => n.replace(/\s*\[[^\]]*\]\s*$/, "").replace(/\s+/g, " ").trim() || n;
+
 // What a mood means as real Swiggy searches.
 const QUERIES: { words: RegExp; food: (veg: boolean) => string[]; im?: string[]; label: string }[] = [
   { words: /\b(stock|grocer\w*|room|fruits?|instamart)\b/, food: () => [], im: ["fruits", "curd", "eggs"], label: "room stock-up" },
@@ -92,7 +96,7 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
       seen.add(key);
       const e = estimate(it.name);
       pool.push({
-        id: key, name: it.name, vendor: it.restaurant_name ?? "Swiggy restaurant", server: "food", price, fee: DELIVERY_FEE.food, total: price + DELIVERY_FEE.food,
+        id: key, name: dishName(it.name), vendor: it.restaurant_name ?? "Swiggy restaurant", server: "food", price, fee: DELIVERY_FEE.food, total: price + DELIVERY_FEE.food,
         veg: it.isVeg ?? false, kcal: e.kcal, protein: e.protein, eta: 0, healthy: e.healthy, why: "",
         image: thumb(it.imageUrl), rating: Number(it.rating) || undefined, live: true, restaurantId: it.restaurant_id != null ? String(it.restaurant_id) : undefined,
         score: (e.healthy ? healthW : 0) + (named.some((w) => it.name.toLowerCase().includes(w)) ? 2 : 0) + (it.isBestseller ? 1 : 0) + (Number(it.rating) || 3.8) - price / 250, shop: String(it.restaurant_id ?? it.restaurant_name),

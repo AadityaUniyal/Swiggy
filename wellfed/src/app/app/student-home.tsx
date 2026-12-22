@@ -60,11 +60,6 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
 
           {family.balance >= 60 && <Picks family={family} veg={profile.veg} budget={budgetSteps(family.balance).initial} />}
 
-          {family.ledger.length > 0 && (
-            <Section title="Recent activity" action={<Link href="/app/wallet" className="link">See all</Link>} className="max-lg:order-last">
-              <ul className="group-list">{family.ledger.slice(0, 5).map((e) => <LedgerRow key={e.id} e={e} />)}</ul>
-            </Section>
-          )}
         </div>
 
         <div className="grid grid-cols-1 gap-6">
@@ -73,8 +68,8 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
               <Food src={latestNote.kind === "bonus" ? ART.party : ART.money} size={52} tone="pink" />
               <div className="min-w-0 flex-1 text-sm">
                 <div className="font-bold">{latestNote.kind === "bonus" ? `Streak bonus: +${inr(latestNote.amount)}` : `${parentName ?? "Your parent"} sent ${inr(latestNote.amount)}`}</div>
-                {latestNote.kind === "bonus" ? <div className="truncate text-ink-2">From {parentName ?? "home"}, for 5 healthy meals</div>
-                  : cleanNote(latestNote.note) && <div className="truncate text-ink-2">“{cleanNote(latestNote.note)}”</div>}
+                {latestNote.kind === "bonus" ? <div className="text-ink-2">From {parentName ?? "home"}, for 5 healthy meals</div>
+                  : cleanNote(latestNote.note) && <div className="line-clamp-2 text-ink-2">“{cleanNote(latestNote.note)}”</div>}
               </div>
             </div>
           )}
@@ -123,6 +118,14 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
           )}
         </div>
       </div>
+
+      {family.ledger.length > 0 && (
+        <Section title="Recent activity" action={<Link href="/app/wallet" className="link">See all</Link>}>
+          <ul className="group-list lg:grid lg:grid-cols-2 lg:divide-y-0 lg:[&>li]:border-b-[1.5px] lg:[&>li]:border-line lg:[&>li:nth-child(odd)]:border-r-[1.5px] lg:[&>li:nth-last-child(-n+2)]:border-b-0">
+            {family.ledger.slice(0, family.ledger.length > 1 ? Math.min(6, family.ledger.length - (family.ledger.length % 2)) : 1).map((e) => <LedgerRow key={e.id} e={e} />)}
+          </ul>
+        </Section>
+      )}
     </div>
   );
 }
@@ -194,10 +197,10 @@ function Picks({ family, veg, budget }: { family: StudentFamily; veg: boolean; b
   if (failed) return null;
   return (
     <Section title={<>{req.label} <span className="num text-muted">under {inr(budget)}</span></>} action={<Link href="/app/order" className="link">More</Link>}>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 pt-0.5 no-scrollbar lg:mx-0 lg:px-0">
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 pt-0.5 no-scrollbar lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0">
         {plan ? (plan.suggestions.length ? plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} compact busy={checkout.busy} onOrder={checkout.start} />)
           : <p className="px-1 text-sm text-muted">Nothing fits under {inr(budget)} right now. <Link href="/app/order" className="link">Browse more</Link></p>)
-          : [0, 1, 2].map((i) => <div key={i} className="skeleton h-[204px] w-[170px] shrink-0" />)}
+          : [0, 1, 2].map((i) => <div key={i} className="skeleton h-[204px] w-[170px] shrink-0 lg:w-auto" />)}
       </div>
       {checkout.sheets}
     </Section>
