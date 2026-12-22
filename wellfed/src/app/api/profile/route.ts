@@ -10,6 +10,10 @@ const Body = z.object({
   dislikes: z.string().trim().max(120).default(""),
   avatar: z.string().max(8).default("🙂"),
   monthly_need: z.number().int().min(500).max(30000).optional(),
+  // Students: where the rider hands over food, and the hostel's gate time (HH:MM).
+  hostel: z.string().trim().max(60).optional(),
+  gate: z.string().trim().max(40).optional(),
+  curfew: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
 });
 
 // Create or update the profile. Students also get their family (allowance account).
@@ -24,6 +28,10 @@ export async function POST(req: Request) {
     p_veg: b.veg, p_dislikes: b.dislikes, p_avatar: b.avatar,
   });
   if (r.error) return r.error;
+  if (b.role === "student" && (b.hostel !== undefined || b.gate !== undefined || b.curfew !== undefined)) {
+    const d = await rpc(client, "save_delivery_spot", { p_hostel: b.hostel ?? null, p_gate: b.gate ?? null, p_curfew: b.curfew ?? null });
+    if (d.error) return d.error;
+  }
   if (b.role === "student" && b.monthly_need) {
     const f = await rpc(client, "start_family", { p_monthly_need: b.monthly_need });
     if (f.error) return f.error;

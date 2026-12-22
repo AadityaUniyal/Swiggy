@@ -1,6 +1,10 @@
 // Shapes returned by public.me() (see supabase/migrations/0003_accounts.sql).
 export type Role = "student" | "parent";
-export type Profile = { id: string; role: Role; full_name: string; college: string | null; city: string; veg: boolean; dislikes: string; avatar: string };
+export type Profile = {
+  id: string; role: Role; full_name: string; college: string | null; city: string; veg: boolean; dislikes: string; avatar: string;
+  // Students only: where riders hand over food, and the hostel's gate time ("22:30:00").
+  hostel?: string | null; gate?: string | null; curfew?: string | null;
+};
 export type Sharing = { meals: boolean; healthy: boolean; balance: boolean };
 export type Entry = {
   id: string; kind: "allowance" | "topup" | "treat" | "bonus" | "meal" | "mess"; amount: number; healthy: boolean | null;

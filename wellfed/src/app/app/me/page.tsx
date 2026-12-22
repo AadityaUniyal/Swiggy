@@ -23,14 +23,19 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
   const [city, setCity] = useState(p.city);
   const [veg, setVeg] = useState(p.veg);
   const [dislikes, setDislikes] = useState(p.dislikes);
+  const [hostel, setHostel] = useState(p.hostel ?? "");
+  const [gate, setGate] = useState(p.gate ?? "");
+  const [curfew, setCurfew] = useState(p.curfew?.slice(0, 5) ?? "");
   const [busy, setBusy] = useState(false);
   const student = p.role === "student";
-  const dirty = name !== p.full_name || avatar !== p.avatar || college !== (p.college ?? "") || city !== p.city || veg !== p.veg || dislikes !== p.dislikes;
+  const dirty = name !== p.full_name || avatar !== p.avatar || college !== (p.college ?? "") || city !== p.city || veg !== p.veg || dislikes !== p.dislikes
+    || hostel !== (p.hostel ?? "") || gate !== (p.gate ?? "") || curfew !== (p.curfew?.slice(0, 5) ?? "");
 
   async function save() {
     setBusy(true);
     try {
-      await api("/api/profile", { role: p.role, full_name: name, avatar, city, college: student ? college : undefined, veg, dislikes });
+      await api("/api/profile", { role: p.role, full_name: name, avatar, city, college: student ? college : undefined, veg, dislikes,
+        ...(student ? { hostel, gate, curfew: curfew || null } : {}) });
       await refresh(); toast("Saved");
     } catch (e) { toast((e as Error).message, "err"); }
     setBusy(false);
@@ -78,6 +83,22 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
           )}
         </div>
       </Section>
+
+      {student && (
+        <Section title="Where food reaches you">
+          <div className="card grid grid-cols-1 gap-4 p-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className="label" htmlFor="hostel">Hostel or PG</label><input id="hostel" className="field" maxLength={60} value={hostel} onChange={(e) => setHostel(e.target.value)} placeholder="Boys Hostel B" /></div>
+              <div><label className="label" htmlFor="gate">Gate for riders</label><input id="gate" className="field" maxLength={40} value={gate} onChange={(e) => setGate(e.target.value)} placeholder="Gate 2" /></div>
+            </div>
+            <div className="sm:max-w-[50%] sm:pr-1.5">
+              <label className="label" htmlFor="curfew">Gate closes at</label>
+              <input id="curfew" type="time" className="field" value={curfew} onChange={(e) => setCurfew(e.target.value)} />
+            </div>
+            <p className="text-[13px] text-muted">We warn you before ordering anything that would arrive after the gate closes, tell the rider which gate to come to, and find hostel-mates ordering from the same kitchen so you can share a delivery.</p>
+          </div>
+        </Section>
+      )}
 
       {student && (
         <Section title="Food preferences">
