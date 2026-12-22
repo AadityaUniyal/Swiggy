@@ -33,7 +33,7 @@ export default function RequestsPage() {
     <div className="mx-auto grid max-w-2xl gap-6">
       <PageHeader title="Requests" sub={pending.length ? `${pending.length} waiting for you` : undefined} />
       {pending.length === 0 ? (
-        <Empty art={ART.party} title="You're all caught up" body={`When ${kid} asks for a top-up, it shows up here with the reason.`} />
+        <Empty art={ART.party} title="You're all caught up" body={`When ${kid} asks for a top-up, it shows up here.`} />
       ) : (
         <div className="grid gap-3">
           {pending.map((r) => {
@@ -48,7 +48,7 @@ export default function RequestsPage() {
                   </div>
                   <div className="num rounded-xl border-2 border-ink bg-sun px-2.5 py-1 font-display text-2xl font-extrabold tracking-tight">{inr(r.amount)}</div>
                 </div>
-                <p className="rounded-2xl border-2 border-ink bg-pink-soft px-4 py-3 text-[15px] font-medium text-ink">“{r.reason}”</p>
+                {r.reason && <p className="rounded-2xl border-2 border-ink bg-pink-soft px-4 py-3 text-[15px] font-medium text-ink">“{r.reason}”</p>}
                 <div className="grid grid-cols-2 gap-2">
                   <button className="btn-ghost" disabled={!!busy} onClick={() => decide(r.id, false, r.amount, name)}>Decline</button>
                   <button className="btn" disabled={!!busy} onClick={() => decide(r.id, true, r.amount, name)}>{busy === r.id ? <><Spinner /> Paying…</> : `Approve · ${inr(r.amount)}`}</button>

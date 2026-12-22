@@ -242,18 +242,20 @@ const screens = {
       <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white shadow-[3px_3px_0_var(--color-ink)]">
         <div className="flex items-center gap-2.5 border-b-[1.5px] border-ink bg-pink-soft p-3">
           <EmojiAvatar emoji="🦊" size={32} />
-          <div><div className="text-[12px] font-bold">Aarav&apos;s week</div><div className="text-[9px] font-semibold text-muted">Last 7 days</div></div>
+          <div><div className="text-[12px] font-bold">Aarav&apos;s week</div><div className="text-[9px] font-semibold text-muted">14–20 Dec · weekly check-in</div></div>
         </div>
-        <div className="grid grid-cols-3 gap-1.5 p-2">
-          {([["Meals", "12", "bg-sun-soft"], ["Healthy", "75%", "bg-lime-soft"], ["Left", "", "bg-sunken"]] as const).map(([l, v, c]) => (
-            <div key={l} className={`rounded-xl border border-ink p-2 ${c}`}>
-              <div className="text-[8.5px] font-bold uppercase text-ink/70">{l}</div>
-              <div className="num mt-0.5 font-display text-[17px] font-extrabold">{v || <span className="flex items-center gap-1 text-[10px] font-bold text-subtle"><Lock size={10} aria-hidden />Private</span>}</div>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-1.5 p-2">
+          <div className="col-span-2 rounded-xl border border-ink bg-lime p-2">
+            <div className="text-[8.5px] font-bold uppercase text-ink/70">Money for December</div>
+            <div className="font-display text-[17px] font-extrabold">On track</div>
+          </div>
+          <div className="col-span-2 rounded-xl border border-ink bg-lime-soft p-2">
+            <div className="text-[8.5px] font-bold uppercase text-ink/70">Healthy meals</div>
+            <div className="num font-display text-[17px] font-extrabold">9</div>
+          </div>
         </div>
-        <p className="mx-2.5 mb-2.5 text-[10.5px] leading-relaxed text-ink-2">Aarav ate regularly this week, mostly at the mess, and kept a healthy streak going. Nothing to worry about.</p>
-        <div className="flex items-center gap-1.5 border-t-[1.5px] border-ink bg-sunken px-3 py-2 text-[9px] font-semibold text-muted"><Lock size={10} aria-hidden />You never see what Aarav ordered or where from.</div>
+        <p className="mx-2.5 mb-2.5 text-[10.5px] leading-relaxed text-ink-2">Aarav picked 9 healthy meals last week, and the allowance looks set to last the month. Nothing to worry about.</p>
+        <div className="flex items-center gap-1.5 border-t-[1.5px] border-ink bg-sunken px-3 py-2 text-[9px] font-semibold text-muted"><Lock size={10} aria-hidden />Only what Aarav shares. Never what, where or when.</div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {([[Plus, "Top up", "sky"], [Gift, "Send a treat", "pink"]] as const).map(([I, l, t]) => (
@@ -281,7 +283,7 @@ const features: [string, string, string, Tone][] = [
   [ART.money, "Safe to spend", "Your allowance as one daily number, with a forecast so you never hit zero on the 20th.", "sky"],
   [ART.fire, "Healthy streaks", "Healthy mess meals and orders build a streak. Parents can reward it automatically.", "pink"],
   [ART.party, "Top-up requests", "Exam week or mess closed? Ask with a reason. Parents approve in one tap.", "grape"],
-  [ART.salad, "You control sharing", "Parents see meals, healthy % and money left, only if you allow. Never what you ate.", "lime"],
+  [ART.salad, "You control sharing", "Parents get a weekly check-in: whether money will last, plus anything you choose to add. Never what you ate.", "lime"],
 ];
 
 const steps: [Icon, string, string, Tone][] = [
@@ -438,9 +440,9 @@ export default function Landing() {
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             <Reveal>
               <div className="h-full rounded-[28px] border-2 border-ink bg-lime-soft p-8 shadow-[5px_5px_0_var(--color-ink)]">
-                <div className="sticker bg-lime">Parents can see, if you allow it</div>
+                <div className="sticker bg-lime">Parents see, once a week</div>
                 <ul className="mt-6 grid gap-4">
-                  {["How many meals you ate", "What share were healthy", "How much money is left", "Your top-up requests"].map((t) => (
+                  {["Whether your money will last", "Your top-up requests", "Meals last week, if you turn it on", "Healthy meals, if you turn it on"].map((t) => (
                     <li key={t} className="flex items-center gap-3 text-lg font-bold">
                       <span className="grid size-8 place-items-center rounded-full border-2 border-ink bg-lime"><Check className="size-4" strokeWidth={3} aria-hidden /></span>{t}
                     </li>
@@ -464,7 +466,7 @@ export default function Landing() {
           <Reveal>
             <p className="mt-8 flex items-start gap-2 text-sm font-semibold text-ink-2">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Enforced in the database, not just hidden in the app: the parent&apos;s view is built from totals only.
+              Enforced in the database, not just hidden in the app: the parent&apos;s view is built from last week&apos;s totals only, and your orders never ping their phone.
             </p>
           </Reveal>
         </div>
@@ -510,7 +512,7 @@ export default function Landing() {
         <div className="mt-8 grid gap-3">
           {[
             ["How does the money work?", "Your parent adds a monthly food allowance, and you spend it on Swiggy Food and Instamart from inside WellFed. Payments are in test mode while we launch, so no real money moves yet."],
-            ["Can my parent see what I eat?", "No. They see only the numbers you choose to share: meals count, healthy % and money left. Dish names and restaurants are never sent to them."],
+            ["Can my parent see what I eat?", "No. They get one check-in a week: whether your money will last the month, plus a meal count or healthy-meal count only if you switch those on. Dish names, restaurants, times and your exact balance stay with you unless you choose otherwise."],
             ["What counts as healthy?", "A balanced meal: enough protein and not a deep-fried calorie bomb. Mess meals are judged from the menu you snap or type."],
             ["Does my parent need to download anything?", "No. They open your invite link, create an account in a minute and pay by UPI."],
             ["Is it free?", "There's no charge to use WellFed right now. Payments run in test mode, so no real money moves yet."],

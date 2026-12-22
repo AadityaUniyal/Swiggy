@@ -6,7 +6,7 @@ import { ArrowRight, Flame, Gift, Inbox, Link2, Lock, Plus, Sparkles } from "luc
 import { EmojiAvatar } from "@/components/brand";
 import { Alert, Bar, Food, IconTile, Section, Segmented, Spinner, api, useNow, type Icon, type Tone } from "@/components/ui";
 import { ART } from "@/lib/food-art";
-import { daysLeftInMonth, greeting, inr, safePerDay, timeAgo } from "@/lib/money";
+import { daysLeftInMonth, greeting, inr, MONEY_STATUS, safePerDay, timeAgo, weekRange } from "@/lib/money";
 import type { ParentFamily, Profile } from "@/lib/types";
 import { useApp } from "./app-context";
 import { LedgerRow, PaySheet } from "./parts";
@@ -36,13 +36,12 @@ export default function ParentHome({ profile, families }: { profile: Profile; fa
   );
 }
 
-function BigStat({ label, value, locked, tone }: { label: string; value: React.ReactNode; locked?: boolean; tone: string }) {
+function BigStat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone: string }) {
   return (
-    <div className={`min-w-0 rounded-2xl border-2 border-ink p-3 ${locked ? "bg-sunken" : tone}`}>
+    <div className={`min-w-0 rounded-2xl border-2 border-ink p-3 ${tone}`}>
       <div className="text-[11px] font-bold uppercase tracking-wide text-ink/70">{label}</div>
-      <div className={`num mt-1 font-display text-[22px] font-extrabold leading-none tracking-tight sm:text-[26px] lg:text-[22px] 2xl:text-[28px] ${locked ? "text-subtle" : "text-ink"}`}>
-        {locked ? <span className="inline-flex items-center gap-1 text-base"><Lock className="size-4" aria-hidden />Private</span> : value}
-      </div>
+      <div className="num mt-1 font-display text-[22px] font-extrabold leading-none tracking-tight sm:text-[26px] lg:text-[22px] 2xl:text-[28px]">{value}</div>
+      {sub && <div className="mt-1 text-[12px] font-semibold text-ink/70">{sub}</div>}
     </div>
   );
 }
@@ -54,15 +53,20 @@ function CheckIn({ f }: { f: ParentFamily }) {
   const days = daysLeftInMonth();
   const perDay = f.balance == null ? null : safePerDay(f.balance, days);
   const pending = f.requests.filter((r) => r.status === "pending");
-  const month = new Date().toLocaleDateString("en-IN", { month: "long" });
-  const paidThisMonth = f.funding.some((x) => x.kind === "allowance" && new Date(x.created_at).getMonth() === new Date().getMonth());
-  const shared = [f.sharing.meals && "meals", f.sharing.healthy && "healthy share", f.sharing.balance && "money left"].filter(Boolean).join(", ");
+  const month = new Date().toLocaleDateString("en-IN", { month: "long", timeZone: "Asia/Kolkata" });
+  const paidThisMonth = f.month_funded > 0;
+  const money = MONEY_STATUS[f.money_status];
+  const stats = [
+    f.week.meals != null && <BigStat key="m" label="Meals" value={f.week.meals} sub={f.week.mess ? `${f.week.mess} at the mess` : undefined} tone="bg-sun-soft" />,
+    f.week.healthy != null && <BigStat key="h" label="Healthy meals" value={f.week.healthy} tone="bg-lime-soft" />,
+  ].filter(Boolean);
 
+  // The note is about last week, so it's written once per week, not on every change.
   useEffect(() => {
     let live = true;
     api<{ note: string; engine: string }>("/api/digest", { family_id: f.id }).then((n) => live && setNote(n)).catch(() => {});
     return () => { live = false; };
-  }, [f.id, f.week_meals, f.balance]);
+  }, [f.id, f.week.start]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-start">
@@ -71,27 +75,28 @@ function CheckIn({ f }: { f: ParentFamily }) {
           <EmojiAvatar emoji={f.student.avatar} role="student" size={56} />
           <div className="min-w-0 flex-1">
             <div className="font-display text-[22px] font-extrabold leading-tight tracking-tight">{name}&apos;s week</div>
-            <div className="truncate text-[13px] font-medium text-ink/70">Last 7 days{f.student.college ? ` · ${f.student.college}` : ""}</div>
+            <div className="text-[13px] font-medium leading-snug text-ink/70">{weekRange(f.week.start, f.week.end)} · next check-in Monday</div>
           </div>
           <Food src={ART.mess} size={52} tile={false} className="animate-float" />
         </div>
-        <div className="grid grid-cols-3 gap-2 p-4">
-          <BigStat label="Meals" value={f.week_meals ?? "–"} locked={!f.sharing.meals} tone="bg-sun-soft" />
-          <BigStat label="Healthy" value={f.week_healthy_pct == null ? "–" : `${f.week_healthy_pct}%`} locked={!f.sharing.healthy} tone="bg-lime-soft" />
-          <BigStat label="Left" value={f.balance == null ? "–" : inr(f.balance)} locked={!f.sharing.balance} tone="bg-sky-soft" />
+        <div className="grid gap-2 p-4">
+          <div className={`rounded-2xl border-2 border-ink p-4 ${money.tone}`}>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-ink/70">Money for {month}</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-display text-[26px] font-extrabold leading-none tracking-tight">{money.label}</span>
+              {f.balance != null && <span className="num text-[15px] font-bold">{inr(f.balance)} left</span>}
+            </div>
+            <p className="mt-1.5 text-[13px] font-medium text-ink/80">{money.line(name)}</p>
+          </div>
+          {stats.length > 0 && <div className={`grid gap-2 ${stats.length > 1 ? "grid-cols-2" : ""}`}>{stats}</div>}
         </div>
         <div className="px-5 pb-5">
           <div className="eyebrow flex items-center gap-1.5"><Sparkles className="size-3.5" aria-hidden />This week&apos;s note</div>
           {note ? <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{note.note}</p> : <div className="skeleton mt-3 h-14" />}
-          {f.streak != null && f.streak > 0 && (
-            <div className="sticker mt-4 bg-sun px-3 py-1 text-sm">
-              <Flame className="size-4" aria-hidden />{f.streak} healthy meal{f.streak === 1 ? "" : "s"} in a row
-            </div>
-          )}
         </div>
         <p className="flex items-start gap-2 border-t-2 border-ink bg-sunken px-5 py-3 text-xs font-medium text-muted">
           <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span>Only what {name} shares{shared ? `: ${shared}` : ""}. Never what or where they ordered.</span>
+          <span>{name} chooses what to share. You never see what, where or when they ate.</span>
         </p>
       </div>
 
@@ -114,14 +119,14 @@ function CheckIn({ f }: { f: ParentFamily }) {
             <IconTile icon={Inbox} tone="pink" />
             <span className="min-w-0 flex-1">
               <span className="num block text-[15px] font-bold">{name} asked for {inr(pending[0].amount)}</span>
-              <span className="block truncate text-[13px] text-muted">“{pending[0].reason}” · {timeAgo(pending[0].created_at)}</span>
+              <span className="block truncate text-[13px] text-muted">{pending[0].reason ? `“${pending[0].reason}” · ` : ""}{timeAgo(pending[0].created_at)}</span>
             </span>
             <span className="sticker bg-pink">Review</span>
           </Link>
         )}
 
-        {perDay != null && perDay < 120 && f.month_funded > 0 && (
-          <Alert kind="warn">Money is getting tight: about {inr(perDay)} a day for {days} days. A small top-up would cover the rest of the month.</Alert>
+        {(f.money_status === "tight" || f.money_status === "low") && (
+          <Alert kind="warn">{money.line(name)} A small top-up would cover the rest of {month}.</Alert>
         )}
 
         <Section title="Quick send">
@@ -163,9 +168,9 @@ function MonthCard({ f, name, month, days, perDay }: { f: ParentFamily; name: st
           <div className="num font-display text-[26px] font-extrabold leading-tight tracking-tight">{inr(f.month_funded)}</div>
         </div>
         <div>
-          <div className="text-[12px] font-semibold text-muted">{name} has left</div>
-          <div className={`num font-display text-[26px] font-extrabold leading-tight tracking-tight ${f.balance == null ? "text-subtle" : ""}`}>
-            {f.balance == null ? <span className="inline-flex items-center gap-1 text-base"><Lock className="size-4" aria-hidden />Private</span> : inr(f.balance)}
+          <div className="text-[12px] font-semibold text-muted">{f.balance == null ? "Money" : `${name} has left`}</div>
+          <div className="num font-display text-[26px] font-extrabold leading-tight tracking-tight">
+            {f.balance == null ? <span className="text-xl">{MONEY_STATUS[f.money_status].label}</span> : inr(f.balance)}
           </div>
         </div>
       </div>

@@ -1,36 +1,43 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { generateText } from "ai";
 import { withAI } from "./ai";
+import type { MoneyStatus } from "./types";
 
-// The parent's Sunday note. Built ONLY from the aggregates the student shares,
-// so the model never sees what was eaten.
+// The parent's weekly note. Built ONLY from what the student shares about the last full week, plus
+// the money status, so the model never sees what, where or when anyone ate.
 export type DigestInput = {
-  student: string; parent: string; meals: number | null; mess: number | null; healthyPct: number | null;
-  streak: number | null; balance: number | null; daysLeft: number; allowance: number | null; funded: number;
+  student: string; parent: string; week: string; meals: number | null; mess: number | null; healthy: number | null;
+  money: MoneyStatus; balance: number | null; daysLeft: number; funded: number;
 };
 
 function rules(d: DigestInput) {
   const parts: string[] = [];
-  if (d.meals != null) parts.push(`${d.student} logged ${d.meals} meals this week${d.mess ? `, ${d.mess} of them at the mess` : ""}.`);
-  if (d.healthyPct != null) parts.push(d.healthyPct >= 60 ? `${d.healthyPct}% were healthy picks. Nice going.` : `${d.healthyPct}% were healthy; a healthy-streak bonus could nudge that up.`);
-  if (!d.funded) {
-    parts.push(`No allowance has gone out yet this month. Once you send it, ${d.student} can start ordering and you'll see how it's going here.`);
-  } else if (d.balance != null) {
-    const perDay = Math.floor(d.balance / Math.max(1, d.daysLeft));
-    parts.push(perDay >= 120 ? `There's about ₹${perDay} a day left for the next ${d.daysLeft} days.` : `Money is getting tight: about ₹${perDay} a day left. A small top-up would help.`);
+  if (d.meals != null) parts.push(`${d.student} logged ${d.meals} meals last week${d.mess ? `, ${d.mess} of them at the mess` : ""}.`);
+  if (d.healthy != null) {
+    parts.push(d.healthy === 0 ? `A healthy-streak bonus is a gentle way to cheer on better picks.`
+      : d.meals != null ? `${d.healthy} were healthy picks. Nice going.`
+      : `${d.student} picked ${d.healthy} healthy meal${d.healthy === 1 ? "" : "s"} last week. Nice going.`);
   }
-  return parts.join(" ") || `${d.student} keeps their meal details private this week, and that's okay. Everything is running normally.`;
+  if (d.money === "waiting") parts.push(`No allowance has gone out yet this month. Once you send it, ${d.student} can start ordering.`);
+  else if (d.money === "on_track") parts.push(`The allowance looks set to last the month.`);
+  else parts.push(`Money is getting tight with ${d.daysLeft} days to go. A small top-up would help.`);
+  return parts.join(" ");
 }
 
 export async function weeklyNote(d: DigestInput) {
+  "use cache";
+  // Same week, same numbers, same note: written once rather than on every visit.
+  cacheLife("days");
   const ai = await withAI(async (e) => {
     const { text } = await generateText({
       model: e.model,
       abortSignal: AbortSignal.timeout(15_000),
       system:
-        "Write a warm, reassuring 2-sentence weekly note to an Indian parent about their college child's eating, in simple English. " +
-        "Use ONLY the numbers given; funded is rupees sent this month (0 means nothing sent yet, so do not talk about money running low); null means the student chose not to share it, so don't mention or guess it. " +
-        "Never shame the student, never suggest monitoring more. Max 55 words. No greeting line, no sign-off.",
+        "Write a warm, reassuring 2-sentence weekly note to an Indian parent about their college child, in simple English. " +
+        "Use ONLY the facts given. meals, mess and healthy are counts for last week; null means the student keeps it private, so never mention, hint at or guess it, and never mention privacy or sharing. " +
+        "money is 'on_track', 'tight', 'low' or 'waiting' (nothing sent yet this month). balance is rupees left, or null if private. " +
+        "Never shame the student, never suggest monitoring or asking for more detail. Max 55 words. No greeting line, no sign-off.",
       prompt: JSON.stringify(d),
     });
     if (!text.trim()) throw new Error("empty");

@@ -2,12 +2,12 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Copy, Leaf, MessageCircle, ShieldCheck, Users, UtensilsCrossed, WalletMinimal } from "lucide-react";
+import { Check, Copy, Gauge, Leaf, MessageCircle, ShieldCheck, Users, UtensilsCrossed, WalletMinimal } from "lucide-react";
 import { EmojiAvatar } from "@/components/brand";
 import { Alert, Empty, Food, PageHeader, Section, Spinner, Stat, Toggle, api } from "@/components/ui";
 import { ART } from "@/lib/food-art";
 import { cleanNote } from "../parts";
-import { inr, timeAgo } from "@/lib/money";
+import { inr, MONEY_STATUS, timeAgo, weekRange } from "@/lib/money";
 import type { Sharing, StudentFamily } from "@/lib/types";
 import { useApp } from "../app-context";
 
@@ -128,30 +128,44 @@ function SharingCard({ f, parentName }: { f: StudentFamily; parentName: string }
   const Name = parentName[0].toUpperCase() + parentName.slice(1);
   async function set(k: keyof Sharing, v: boolean) {
     setBusy(true);
-    try { await api("/api/sharing", { ...f.sharing, [k]: v }); await refresh(); toast(v ? `${Name} can see this now` : `Hidden from ${parentName}`); }
+    try { await api("/api/sharing", { ...f.sharing, [k]: v }); await refresh(); toast(v ? `${Name} will see this on Monday` : `Kept private`); }
     catch (e) { toast((e as Error).message, "err"); }
     setBusy(false);
   }
-  const healthyPct = f.week.meals ? Math.round((100 * f.week.healthy) / f.week.meals) : null;
+  const money = MONEY_STATUS[f.money_status];
+  const w = f.last_week;
   return (
-    <Section title={`What ${parentName} can see`}>
+    <Section title={`What ${parentName} sees`}>
       <div className="grid gap-3">
         <div className="flex items-start gap-2.5 rounded-2xl border-2 border-ink bg-grape-soft px-4 py-3 text-sm font-semibold">
           <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden />
-          <span>Never what you ordered, where from, or where you are. You choose the rest.</span>
+          <span>Never what you ate, where from, or when. {Name} gets one check-in a week, every Monday, not a live feed.</span>
         </div>
         <div className="group-list">
-          <Toggle bare icon={UtensilsCrossed} checked={f.sharing.meals} disabled={busy} onChange={(v) => set("meals", v)} label="Meals this week" hint="How many times you ate, mess and orders" />
-          <Toggle bare icon={Leaf} checked={f.sharing.healthy} disabled={busy} onChange={(v) => set("healthy", v)} label="Healthy share" hint="Percent of healthy meals, and your streak" />
-          <Toggle bare icon={WalletMinimal} checked={f.sharing.balance} disabled={busy} onChange={(v) => set("balance", v)} label="Money left" hint="So they know when to top up" />
-        </div>
-        <div className="mt-2 px-1 text-xs font-bold uppercase tracking-wide text-muted">Preview of {`${parentName}'s`} screen</div>
-        <div className="card overflow-hidden p-0">
-          <div className="grid grid-cols-3 divide-x-2 divide-ink">
-            <Stat label="Meals" value={f.week.meals} locked={!f.sharing.meals} />
-            <Stat label="Healthy" value={healthyPct == null ? "–" : `${healthyPct}%`} locked={!f.sharing.healthy} />
-            <Stat label="Left" value={inr(f.balance)} locked={!f.sharing.balance} />
+          <div className="flex items-start gap-3 px-4 py-3.5">
+            <Gauge className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">Whether your money will last</span>
+              <span className="block text-[13px] leading-snug text-muted">On track, getting tight, or needs a top-up. Never the amount. Always on, so {parentName} knows when to send more.</span>
+            </span>
           </div>
+          <Toggle bare icon={UtensilsCrossed} checked={f.sharing.meals} disabled={busy} onChange={(v) => set("meals", v)} label="Meals last week" hint="How many meals, and how many at the mess" />
+          <Toggle bare icon={Leaf} checked={f.sharing.healthy} disabled={busy} onChange={(v) => set("healthy", v)} label="Healthy meals last week" hint="Just the count of healthy picks" />
+          <Toggle bare icon={WalletMinimal} checked={f.sharing.balance} disabled={busy} onChange={(v) => set("balance", v)} label="Exact money left" hint="Updates as you spend, so each order's price can be worked out" />
+        </div>
+        <div className="mt-2 px-1 text-xs font-bold uppercase tracking-wide text-muted">{Name}&apos;s screen right now · {weekRange(w.start, w.end)}</div>
+        <div className="card grid gap-2 p-3">
+          <div className={`rounded-xl border-2 border-ink px-3 py-2.5 ${money.tone}`}>
+            <span className="font-display text-lg font-extrabold">{money.label}</span>
+            {f.sharing.balance && <span className="num ml-2 text-sm font-bold">{inr(f.balance)} left</span>}
+          </div>
+          {(f.sharing.meals || f.sharing.healthy) && (
+            <div className={`grid gap-2 ${f.sharing.meals && f.sharing.healthy ? "grid-cols-2" : ""}`}>
+              {f.sharing.meals && <Stat label="Meals" value={w.meals} />}
+              {f.sharing.healthy && <Stat label="Healthy meals" value={w.healthy} />}
+            </div>
+          )}
+          {!f.sharing.meals && !f.sharing.healthy && <p className="px-1 text-[13px] text-muted">Nothing about your meals. That&apos;s the default.</p>}
         </div>
       </div>
     </Section>

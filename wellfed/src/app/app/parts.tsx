@@ -126,7 +126,7 @@ export function RequestRow({ r }: { r: TopupRequest }) {
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3">
       <span className="min-w-0">
-        <span className="num block truncate text-[15px] font-bold">{inr(r.amount)} <span className="font-medium text-muted">· {r.reason}</span></span>
+        <span className="num block truncate text-[15px] font-bold">{inr(r.amount)}{r.reason && <span className="font-medium text-muted"> · {r.reason}</span>}</span>
         <span className="block text-[13px] text-muted">{timeAgo(r.created_at)}</span>
       </span>
       <span className={`sticker capitalize ${tone}`}>{r.status}</span>

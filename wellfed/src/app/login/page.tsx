@@ -26,14 +26,14 @@ function Preview() {
       </div>
       <div className="relative -mt-2 ml-10 rotate-1 rounded-[22px] border-2 border-ink bg-pink-soft p-4 shadow-[5px_5px_0_var(--color-ink)]">
         <div className="eyebrow text-ink">Weekly check-in</div>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl border-[1.5px] border-ink bg-white py-1.5"><div className="num font-display text-xl font-extrabold">12</div><div className="text-[11px] font-semibold text-muted">meals</div></div>
-          <div className="rounded-xl border-[1.5px] border-ink bg-white py-1.5"><div className="num font-display text-xl font-extrabold">75%</div><div className="text-[11px] font-semibold text-muted">healthy</div></div>
-          <div className="rounded-xl border-[1.5px] border-ink bg-sunken py-1.5"><div className="flex justify-center pt-1 text-subtle"><Lock className="size-4" /></div><div className="mt-0.5 text-[11px] font-semibold text-muted">private</div></div>
+        <div className="mt-3 rounded-xl border-[1.5px] border-ink bg-lime px-3 py-2">
+          <div className="font-display text-xl font-extrabold">On track</div>
+          <div className="text-[11px] font-semibold text-ink/70">Money should last the month</div>
         </div>
-        <div className="mt-3 flex items-center gap-1.5 rounded-xl border-[1.5px] border-ink bg-sun px-3 py-1.5 text-xs font-bold">
-          <Image src={ART.fire} alt="" width={16} height={16} />4 healthy meals in a row
+        <div className="mt-2 flex items-center gap-1.5 rounded-xl border-[1.5px] border-ink bg-white px-3 py-1.5 text-xs font-bold">
+          <Image src={ART.fire} alt="" width={16} height={16} />9 healthy meals last week
         </div>
+        <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-muted"><Lock className="size-3.5" aria-hidden />Only what you choose to share</div>
       </div>
     </div>
   );

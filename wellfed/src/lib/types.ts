@@ -7,18 +7,24 @@ export type Entry = {
   details: { title?: string; vendor?: string; order_ref?: string; kcal?: number; protein?: number; score?: number; server?: string } | null;
   note: string | null; created_at: string;
 };
-export type TopupRequest = { id: string; amount: number; reason: string; status: "pending" | "approved" | "declined"; created_at: string };
+export type TopupRequest = { id: string; amount: number; reason: string | null; status: "pending" | "approved" | "declined"; created_at: string };
 export type Week = { meals: number; healthy: number; mess: number; ordered: number; spent: number };
 export type Month = { funded: number; spent: number; mess: number; ordered: number };
+// Money as the parent sees it: whether the allowance will last the month, never the exact amount (unless shared).
+export type MoneyStatus = "waiting" | "low" | "tight" | "on_track";
+// The last full Monday-Sunday week in India; dates are YYYY-MM-DD.
+export type LastWeek = { start: string; end: string; meals: number; mess: number; healthy: number };
 export type StudentFamily = {
   id: string; monthly_need: number; monthly_allowance: number | null; healthy_bonus: number;
   parent: { full_name: string; avatar: string } | null; invite_active: boolean; sharing: Sharing;
-  balance: number; streak: number; week: Week; month: Month; ledger: Entry[]; requests: TopupRequest[];
+  money_status: MoneyStatus; last_week: LastWeek; balance: number; streak: number; week: Week; month: Month; ledger: Entry[]; requests: TopupRequest[];
 };
 export type ParentFamily = {
   id: string; monthly_need: number; monthly_allowance: number | null; healthy_bonus: number;
-  student: { full_name: string; avatar: string; college: string | null; city: string }; sharing: Sharing;
-  week_meals: number | null; week_mess: number | null; week_healthy_pct: number | null; streak: number | null; balance: number | null;
+  student: { full_name: string; avatar: string; college: string | null; city: string };
+  // Only what the student shares: null means not shared. The week is the last full week, not live.
+  money_status: MoneyStatus; balance: number | null;
+  week: { start: string; end: string; meals: number | null; mess: number | null; healthy: number | null };
   month_funded: number; funding: Pick<Entry, "kind" | "amount" | "note" | "created_at">[]; requests: TopupRequest[];
 };
 export type Me = { email?: string; profile: Profile | null; family?: StudentFamily | null; families?: ParentFamily[] };

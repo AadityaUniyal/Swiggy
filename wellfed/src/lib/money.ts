@@ -64,3 +64,21 @@ export function greeting(now = new Date(), role: "student" | "parent" = "student
   if (role === "parent") return h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Late-night hunger";
 }
+
+// Money as a parent sees it by default: will the allowance last the month? Same test as the student's home
+// screen (public._money_status in SQL), so both sides always agree.
+export const MONEY_STATUS = {
+  on_track: { label: "On track", tone: "bg-lime", line: (n: string) => `${n}'s allowance should last the month.` },
+  tight: { label: "Getting tight", tone: "bg-sun", line: (n: string) => `At this pace, ${n} may run short before the month ends.` },
+  low: { label: "Needs a top-up", tone: "bg-pink", line: (n: string) => `${n} is almost out for this month.` },
+  waiting: { label: "Waiting for allowance", tone: "bg-sunken", line: () => "Nothing has been sent yet this month." },
+} as const;
+
+// "14–20 Dec", or "28 Dec – 3 Jan" across months. Dates are YYYY-MM-DD in India.
+export function weekRange(start: string, end: string) {
+  const d = (s: string) => new Date(`${s}T12:00:00+05:30`);
+  const [a, b] = [d(start), d(end)];
+  const day = (x: Date) => x.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" });
+  const dm = (x: Date) => x.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  return a.getMonth() === b.getMonth() ? `${day(a)}–${dm(b)}` : `${dm(a)} – ${dm(b)}`;
+}

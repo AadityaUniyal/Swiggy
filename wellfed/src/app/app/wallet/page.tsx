@@ -129,16 +129,16 @@ function Wallet() {
               ))}
             </div>
             <div>
-              <label className="label" htmlFor="reason">What&apos;s it for?</label>
-              <input id="reason" className="field" required maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Exam week, late-night study snacks" />
+              <label className="label" htmlFor="reason">Add a note <span className="font-medium text-muted">(optional)</span></label>
+              <input id="reason" className="field" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Skip it if you like" />
               <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {["Exam week", "Mess closed this weekend", "Friend's birthday", "Feeling unwell"].map((s) => (
-                  <button type="button" key={s} onClick={() => setReason(s)} className="sticker bg-surface font-semibold transition hover:bg-lime-soft">{s}</button>
+                {["Exam week", "Mess closed", "Ran a bit short", "Feeling unwell"].map((s) => (
+                  <button type="button" key={s} aria-pressed={reason === s} onClick={() => setReason(reason === s ? "" : s)} className="sticker bg-surface font-semibold transition hover:bg-lime-soft aria-pressed:bg-lime">{s}</button>
                 ))}
               </div>
             </div>
             {err && <Alert kind="err">{err}</Alert>}
-            <button className="btn" disabled={busy || !reason.trim()}>{busy ? <><Spinner /> Sending…</> : `Ask for ${inr(amount)}`}</button>
+            <button className="btn" disabled={busy}>{busy ? <><Spinner /> Sending…</> : `Ask for ${inr(amount)}`}</button>
           </form>
         )}
       </Sheet>
