@@ -11,6 +11,8 @@ const MESSAGES: Record<string, string> = {
   bad_invite: "That invite code is wrong or has expired. Ask for a new one.",
   parent_already_joined: "A parent is already connected.",
   insufficient_balance: "Not enough left in your allowance for this.",
+  mess_too_soon: "You logged a mess meal less than 2 hours ago. Log the next one at your next meal.",
+  mess_daily_limit: "That's 3 mess meals today already: breakfast, lunch and dinner.",
   bad_amount: "That amount isn't allowed.",
   bad_signature: "This action couldn't be verified. Please try again.",
   expired: "That took too long. Please try again.",

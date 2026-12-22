@@ -29,6 +29,9 @@ export async function POST(req: Request) {
     if (parsed.data.with_addon) {
       const item = t.addon_id ? findItem(t.addon_id) : null;
       if (!item) return fail("That add-on isn't available any more.");
+      // Check the mess log will be accepted before charging the add-on, so it's never paid for alone.
+      const ok = await rpc(client, "can_log_mess");
+      if (ok.error) return ok.error;
       const order = placeOrder(item);
       eta = order.eta;
       // Charge the add-on first, so a low balance fails before anything is logged.
