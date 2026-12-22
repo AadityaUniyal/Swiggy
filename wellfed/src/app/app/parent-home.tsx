@@ -91,7 +91,7 @@ function CheckIn({ f }: { f: ParentFamily }) {
         </div>
         <p className="flex items-start gap-2 border-t-2 border-ink bg-sunken px-5 py-3 text-xs font-medium text-muted">
           <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span>You never see what {name} ordered or where from. {name} shares: {shared || "nothing yet"}. The note is written from shared numbers only.</span>
+          <span>Only what {name} shares{shared ? `: ${shared}` : ""}. Never what or where they ordered.</span>
         </p>
       </div>
 
@@ -126,8 +126,8 @@ function CheckIn({ f }: { f: ParentFamily }) {
 
         <Section title="Quick send">
           <div className="grid grid-cols-2 gap-3">
-            <QuickSend icon={Plus} tone="sky" title="Top up" sub="Add to the allowance" onClick={() => setSheet("topup")} />
-            <QuickSend icon={Gift} tone="pink" title="Send a treat" sub="With a short note" onClick={() => setSheet("treat")} />
+            <QuickSend icon={Plus} tone="sky" title="Top up" onClick={() => setSheet("topup")} />
+            <QuickSend icon={Gift} tone="pink" title="Send a treat" onClick={() => setSheet("treat")} />
           </div>
         </Section>
         <Link href="/app/pay" className="link justify-self-start px-1">Allowance, bonus and history <ArrowRight className="inline size-3.5" /></Link>
@@ -142,11 +142,11 @@ function CheckIn({ f }: { f: ParentFamily }) {
   );
 }
 
-function QuickSend({ icon, tone, title, sub, onClick }: { icon: Icon; tone: Tone; title: string; sub: string; onClick: () => void }) {
+function QuickSend({ icon, tone, title, onClick }: { icon: Icon; tone: Tone; title: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="card pop-sm press grid gap-3 p-4 text-left">
       <IconTile icon={icon} tone={tone} />
-      <span><span className="block text-[15px] font-bold">{title}</span><span className="block text-xs text-muted">{sub}</span></span>
+      <span className="block text-[15px] font-bold">{title}</span>
     </button>
   );
 }

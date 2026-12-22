@@ -22,7 +22,7 @@ function Family() {
   if (!f || !me?.profile) return <Empty icon={Users} title="Family is for students" body="Parents see their child on the Home tab." />;
   const first = me.profile.full_name.split(" ")[0];
   const parentName = f.parent?.full_name.split(" ")[0] ?? "your parent";
-  const notes = f.ledger.filter((e) => (e.kind === "treat" || e.kind === "topup" || e.kind === "bonus") && cleanNote(e.note));
+  const notes = f.ledger.filter((e) => (e.kind === "treat" || e.kind === "topup") && cleanNote(e.note));
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -31,7 +31,7 @@ function Family() {
           <Food src={ART.party} size={64} tile={false} className="animate-wiggle" />
           <PageHeader title={`You're in, ${first}`} sub="One last step: invite a parent to fund your food allowance." />
         </div>
-      ) : <PageHeader title="Family" sub="Who funds your food, and what they can see." />}
+      ) : <PageHeader title="Family" />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         <div className="grid grid-cols-1 gap-6">
@@ -54,7 +54,7 @@ function Family() {
               <ul className="group-list">
                 {notes.slice(0, 6).map((n) => (
                   <li key={n.id} className="flex items-start gap-3 px-4 py-3">
-                    <Food src={n.kind === "bonus" ? ART.party : ART.money} size={42} tone={n.kind === "bonus" ? "lime" : "pink"} />
+                    <Food src={ART.money} size={42} tone="pink" />
                     <span className="min-w-0">
                       <span className="block text-[15px] font-semibold">“{cleanNote(n.note)}”</span>
                       <span className="num block text-[13px] text-muted">+{inr(n.amount)} · {timeAgo(n.created_at)}</span>

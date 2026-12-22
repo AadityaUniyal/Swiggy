@@ -53,7 +53,7 @@ function Wallet() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <PageHeader title="Wallet" sub="Your food allowance for this month." />
+      <PageHeader title="Wallet" />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card pop animate-rise relative grid content-between gap-5 overflow-hidden bg-sun p-6">
@@ -93,10 +93,9 @@ function Wallet() {
           <div className="grid grid-cols-3 divide-x-2 divide-ink">
             <Stat label="Received" value={inr(f.month.funded)} />
             <Stat label="Spent" value={inr(f.month.spent)} />
-            <Stat label="Saved via mess" value={inr(f.month.mess * MESS_SAVING)} tone="ok" />
+            <Stat label="Saved via mess (est.)" value={inr(f.month.mess * MESS_SAVING)} tone="ok" />
           </div>
         </div>
-        <p className="mt-2 px-1 text-xs text-subtle">Saved via mess is an estimate: {f.month.mess} mess meals × {inr(MESS_SAVING)}, roughly what a delivered meal costs.</p>
       </div>
 
       {f.requests.length > 0 && (

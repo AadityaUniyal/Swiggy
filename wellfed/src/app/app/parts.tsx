@@ -23,7 +23,9 @@ export const cleanNote = (n?: string | null) => (n ?? "").replace(/^For:\s*/i, "
 export function LedgerRow({ e, privateView = true }: { e: Pick<Entry, "kind" | "amount" | "note" | "created_at"> & Partial<Entry>; privateView?: boolean }) {
   const k = KIND[e.kind];
   const title = privateView && (e.kind === "meal" || e.kind === "mess") && e.details?.title ? e.details.title : k.label;
-  const note = cleanNote(e.note);
+  const raw = cleanNote(e.note);
+  // Bonus rows carry a stock note; a parent's own words are the only notes worth quoting.
+  const note = e.kind === "bonus" || raw.toLowerCase() === k.label.toLowerCase() ? "" : raw;
   const sub = [timeAgo(e.created_at), privateView && e.details?.vendor, note && `“${note}”`].filter(Boolean).join(" · ");
   const food = privateView && (e.kind === "meal" || e.kind === "mess");
   return (

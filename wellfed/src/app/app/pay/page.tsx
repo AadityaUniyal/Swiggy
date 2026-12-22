@@ -33,7 +33,7 @@ export default function PayPage() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader title={`Send to ${name}`} sub="Everything you send can only be spent on food." />
+      <PageHeader title={`Send to ${name}`} />
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-6">
@@ -57,13 +57,13 @@ export default function PayPage() {
             <div className="grid grid-cols-3 gap-3">
               {[300, 500, 1000].map((a, i) => (
                 <button key={a} className={`press grid gap-0.5 rounded-[20px] border-2 border-ink p-4 text-center shadow-[3px_3px_0_var(--color-ink)] ${TOPUP_TONES[i]}`} onClick={() => setSheet({ kind: "topup", amount: a })}>
-                  <span className="num font-display text-[22px] font-extrabold tracking-tight">{inr(a)}</span><span className="text-xs font-semibold text-ink/70">top-up</span>
+                  <span className="num font-display text-[22px] font-extrabold tracking-tight">{inr(a)}</span>
                 </button>
               ))}
             </div>
             <button className="card pop-sm press flex items-center gap-3 p-4 text-left" onClick={() => setSheet({ kind: "treat", amount: 250 })}>
               <IconTile icon={Gift} tone="pink" size={44} />
-              <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">Send a treat with a note</span><span className="block text-[13px] text-muted">For exam week, a birthday, or just because</span></span>
+              <span className="min-w-0 flex-1 text-[15px] font-bold">Send a treat with a note</span>
               <Food src={ART.party} size={40} tile={false} />
             </button>
           </Section>
@@ -74,7 +74,7 @@ export default function PayPage() {
             <div className="card grid gap-4 p-5">
               <div className="flex items-start gap-3">
                 <IconTile icon={Trophy} tone="lime" size={44} />
-                <p className="text-sm text-ink-2">Reward {name} automatically after every 5 healthy meals in a row, from healthy orders or good mess meals. Encouragement, not surveillance.</p>
+                <p className="text-sm text-ink-2">Paid to {name} automatically after every 5 healthy meals in a row.</p>
               </div>
               <div className="flex items-baseline justify-between rounded-2xl border-2 border-ink bg-lime-soft px-4 py-3">
                 <span className={`num font-display text-4xl font-extrabold tracking-tight ${bonusValue ? "text-ink" : "text-subtle"}`}>{bonusValue ? inr(bonusValue) : "Off"}</span>

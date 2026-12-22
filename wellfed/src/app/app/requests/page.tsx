@@ -29,7 +29,7 @@ export default function RequestsPage() {
 
   return (
     <div className="mx-auto grid max-w-2xl gap-6">
-      <PageHeader title="Requests" sub={pending.length ? `${pending.length} waiting for you` : "Top-up requests from your child, with their reason."} />
+      <PageHeader title="Requests" sub={pending.length ? `${pending.length} waiting for you` : undefined} />
       {pending.length === 0 ? (
         <Empty art={ART.party} title="You're all caught up" body="When your child asks for a top-up, it shows up here with their reason." />
       ) : (
