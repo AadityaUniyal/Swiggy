@@ -56,5 +56,5 @@ WellFed runs in **test mode**. Payments use test references, and orders are not 
 search works on a local machine after signing in to Swiggy; the deployed site falls back to a demo menu until Swiggy
 approves its sign-in redirect.
 
-This repository is private. Please don't share the app or code publicly without Swiggy's approval, as the challenge
-rules require.
+Swiggy, the Swiggy MCP tools and Swiggy Student Rewards belong to Swiggy. WellFed is an independent student entry
+to the challenge and is not affiliated with or endorsed by Swiggy.
