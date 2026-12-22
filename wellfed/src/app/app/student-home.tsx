@@ -8,7 +8,8 @@ import { ART } from "@/lib/food-art";
 import { forecast, greeting, inr, istDay, MONEY_STATUS, shortDate, todayBudget } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
-import { PickCard, nowRequest, useCheckout } from "./checkout";
+import { PickCard, nowRequest, useCheckout, useCurfew } from "./checkout";
+import { byGate } from "@/lib/curfew";
 import { LedgerRow, cleanNote } from "./parts";
 import { budgetSteps, getPicks } from "./picks";
 
@@ -185,6 +186,7 @@ function Picks({ family, veg, budget }: { family: StudentFamily; veg: boolean; b
   const [failed, setFailed] = useState(false);
   const req = nowRequest();
   const checkout = useCheckout(family);
+  const curfew = useCurfew();
 
   useEffect(() => {
     let live = true;
@@ -197,7 +199,7 @@ function Picks({ family, veg, budget }: { family: StudentFamily; veg: boolean; b
   return (
     <Section title={<>{req.label} <span className="num text-muted">under {inr(budget)}</span></>} action={<Link href="/app/order" className="link">More</Link>}>
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 pt-0.5 no-scrollbar lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0">
-        {plan ? (plan.suggestions.length ? plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} compact busy={checkout.busy} onOrder={checkout.start} />)
+        {plan ? (plan.suggestions.length ? byGate(plan.suggestions, curfew).map((s, i) => <PickCard key={s.id} s={s} i={i} compact busy={checkout.busy} onOrder={checkout.start} />)
           : <p className="px-1 text-sm text-muted">Nothing fits under {inr(budget)} right now. <Link href="/app/order" className="link">Browse more</Link></p>)
           : [0, 1, 2].map((i) => <div key={i} className="skeleton h-[204px] w-[170px] shrink-0 lg:w-auto" />)}
       </div>

@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BadgePercent, Bike, Clock, Leaf } from "lucide-react";
+import Link from "next/link";
+import { BadgePercent, Bike, Clock, DoorClosed, Leaf, MapPin } from "lucide-react";
 import { Alert, Food, Sheet, Spinner, VegMark, api } from "@/components/ui";
 import { dishArt } from "@/lib/food-art";
 import { inr } from "@/lib/money";
+import { gateCheck, type GateCheck } from "@/lib/curfew";
 import type { Suggestion } from "@/lib/planner";
 import type { StudentFamily } from "@/lib/types";
 import type { Offer } from "@/app/api/swiggy/coupons/route";
@@ -32,10 +34,30 @@ function Dish({ s, size, tone }: { s: Suggestion; size: number; tone: (typeof TI
   return <img src={s.image} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-2xl border-2 border-ink object-cover" style={{ width: size, height: size }} />;
 }
 
+// The student's gate time, if they set one under Me.
+export function useCurfew() {
+  return useApp().me?.profile?.curfew ?? null;
+}
+
+function GateNote({ g, long }: { g: GateCheck | null; long?: boolean }) {
+  if (!g || g.state === "ok") return null;
+  const text = g.closedNow
+    ? `Your gate closed at ${g.gate}`
+    : g.state === "late"
+      ? long ? `Arrives about ${g.arrive}, after your gate closes at ${g.gate}` : `After ${g.gate} gate`
+      : long ? `Arrives about ${g.arrive}, close to your ${g.gate} gate time` : `Cutting close to ${g.gate}`;
+  return (
+    <span className={`sticker ${g.state === "late" ? "bg-pink" : "bg-sun"} ${long ? "w-full justify-start rounded-2xl px-3 py-2 text-left text-sm" : "text-[11px]"}`}>
+      <DoorClosed className={long ? "size-4 shrink-0" : "size-2.5"} aria-hidden />{text}
+    </span>
+  );
+}
+
 // A food suggestion with its 3D art. `compact` is the narrow card used in Home's carousel.
 export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
   s: Suggestion; i?: number; onOrder: (s: Suggestion) => void; busy?: boolean; compact?: boolean; primary?: boolean;
 }) {
+  const g = gateCheck(s.eta, useCurfew());
   if (compact) {
     return (
       <button onClick={() => onOrder(s)} disabled={busy}
@@ -47,6 +69,7 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
           <span className="num font-display text-lg font-extrabold">{inr(s.total)}</span>
           {s.healthy && <span className="sticker bg-lime px-1.5 text-[11px]"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
         </div>
+        <GateNote g={g} />
       </button>
     );
   }
@@ -65,6 +88,7 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
             {s.protein > 0 && <span className="sticker num bg-surface">{s.live ? "~" : ""}{s.protein} g protein</span>}
             {s.kcal > 0 && <span className="sticker num bg-surface">{s.live ? "~" : ""}{s.kcal} kcal</span>}
             {s.live && <span className="sticker bg-sun">Live on Swiggy</span>}
+            <GateNote g={g} />
           </div>
         </div>
       </div>
@@ -111,7 +135,9 @@ function Offers({ restaurantId }: { restaurantId: string }) {
 
 // Confirm + done sheets and the order call, shared by Home and Order.
 export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
-  const { refresh, toast } = useApp();
+  const { refresh, toast, me } = useApp();
+  const profile = me?.profile;
+  const spot = [profile?.gate, profile?.hostel].filter(Boolean).join(", ");
   const [confirm, setConfirm] = useState<Suggestion | null>(null);
   const [done, setDone] = useState<{ s: Suggestion; eta: number; ref: string; bonus: number; balance: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -152,6 +178,10 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
               <dt className="border-t-2 border-ink pt-2 font-bold">Total</dt><dd className="border-t-2 border-ink pt-2 text-right font-display text-lg font-extrabold">{inr(confirm.total)}</dd>
               <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - confirm.total)}</dd>
             </dl>
+            <GateNote g={gateCheck(confirm.eta, profile?.curfew)} long />
+            {spot
+              ? <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><MapPin className="size-4 shrink-0" aria-hidden />Rider meets you at {spot}</p>
+              : <Link href="/app/me" className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-2"><MapPin className="size-4 shrink-0" aria-hidden />Add your hostel gate so riders find you</Link>}
             {confirm.live && confirm.restaurantId && <Offers restaurantId={confirm.restaurantId} />}
             {confirm.healthy && family.healthy_bonus > 0 && <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Leaf className="size-4 text-ok" aria-hidden />Counts toward your healthy streak bonus.</p>}
             {err && <Alert kind="err">{err}</Alert>}
@@ -170,6 +200,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
             </span>
             <div className="mt-3 font-display text-2xl font-extrabold tracking-tight">{done.s.name}</div>
             <p className="num text-sm text-muted">{done.eta ? `On the way · about ${done.eta} min` : "Logged"} · {done.ref}</p>
+            {done.eta > 0 && spot && <p className="text-sm font-semibold">Meet the rider at {spot}</p>}
             <div className="mt-3 grid w-full grid-cols-2 gap-2">
               <div className="rounded-2xl border-2 border-ink bg-sun-soft p-3"><div className="num font-display text-xl font-extrabold">{inr(done.balance)}</div><div className="text-xs font-semibold text-muted">left this month</div></div>
               <div className={`rounded-2xl border-2 border-ink p-3 ${done.s.healthy ? "bg-lime-soft" : "bg-pink-soft"}`}>

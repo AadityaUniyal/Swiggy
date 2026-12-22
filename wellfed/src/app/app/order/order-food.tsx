@@ -8,7 +8,8 @@ import { ART } from "@/lib/food-art";
 import { inr } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
-import { PickCard, nowRequest, useCheckout } from "../checkout";
+import { PickCard, nowRequest, useCheckout, useCurfew } from "../checkout";
+import { byGate } from "@/lib/curfew";
 import { MESS_REQUEST, budgetSteps, getPicks, prefetchPicks } from "../picks";
 import { SwiggyLink } from "../swiggy-link";
 
@@ -38,6 +39,7 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
   const [showTrace, setShowTrace] = useState(false);
   const seq = useRef(0);
   const checkout = useCheckout(family, () => load(q));
+  const curfew = useCurfew();
   const warm = (text: string) => prefetchPicks({ request: text, veg: q.veg, budget: q.budget });
 
   async function load(next: Query) {
@@ -120,7 +122,7 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
             {plan.notice && <Alert kind="info">{plan.notice}</Alert>}
             {plan.suggestions.length === 0 && <Alert kind="info">Nothing fits under {inr(q.budget)}. Try a higher budget.</Alert>}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              {plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
+              {byGate(plan.suggestions, curfew).map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
             </div>
             <button type="button" aria-expanded={showTrace} className="-my-1.5 inline-flex min-h-9 items-center gap-1 justify-self-start px-1 text-xs font-bold text-muted hover:text-ink" onClick={() => setShowTrace(!showTrace)}>
               {plan.source === "swiggy" ? "How we found these · live Swiggy MCP" : `How we found these · demo menu${/rules/i.test(plan.engine) ? "" : ` + ${plan.engine}`}`}

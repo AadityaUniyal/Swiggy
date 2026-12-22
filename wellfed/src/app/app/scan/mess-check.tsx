@@ -10,7 +10,8 @@ import { inr } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { StudentFamily } from "@/lib/types";
 import { useApp } from "../app-context";
-import { PickCard, useCheckout } from "../checkout";
+import { PickCard, useCheckout, useCurfew } from "../checkout";
+import { byGate } from "@/lib/curfew";
 import { MESS_REQUEST, budgetSteps, getPicks, prefetchPicks } from "../picks";
 
 type Result = {
@@ -250,6 +251,7 @@ export default function MessCheck() {
 // Skip verdict: the best two orders, one tap away (same picks as Order → "Mess was bad").
 function VerdictPicks({ family, plan }: { family: StudentFamily; plan: PlanResult | null }) {
   const checkout = useCheckout(family);
+  const curfew = useCurfew();
   return (
     <section className="grid grid-cols-1 gap-3" aria-busy={!plan}>
       <div className="flex items-baseline justify-between gap-3 px-1">
@@ -259,7 +261,7 @@ function VerdictPicks({ family, plan }: { family: StudentFamily; plan: PlanResul
       {!plan ? <div className="skeleton h-48" /> : plan.suggestions.length === 0
         ? <Alert kind="info">Nothing fits today&apos;s budget. Try See more options.</Alert>
         : <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {plan.suggestions.slice(0, 2).map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
+            {byGate(plan.suggestions, curfew).slice(0, 2).map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
           </div>}
       {checkout.sheets}
     </section>
