@@ -15,6 +15,8 @@ export type TopupRequest = { id: string; amount: number; reason: string | null; 
 export type Week = { meals: number; healthy: number; mess: number; ordered: number; spent: number };
 export type Month = { funded: number; spent: number; mess: number; ordered: number };
 // Money as the parent sees it: whether the allowance will last the month, never the exact amount (unless shared).
+// A hostel run: hostel-mates ordering from one place share a rider to the gate. Never says who.
+export type Pool = { id: string; vendor: string; gate: string | null; hostel: string; closes_at: string; demo: boolean; orders: number; joined: boolean };
 export type MoneyStatus = "waiting" | "low" | "tight" | "on_track";
 // The last full Monday-Sunday week in India; dates are YYYY-MM-DD.
 export type LastWeek = { start: string; end: string; meals: number; mess: number; healthy: number };

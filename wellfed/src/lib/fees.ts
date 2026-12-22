@@ -13,6 +13,9 @@ const PLATFORM_FEE = { food: 10, instamart: 0 } as const;
 // Below this item total Swiggy adds a small-order fee.
 export const SMALL_ORDER = { food: { under: 149, fee: 20 }, instamart: { under: 99, fee: 15 } } as const;
 const LATE_NIGHT = { food: 15, instamart: 0 } as const; // 11 pm to 6 am IST
+// Joining a hostel run: one rider trip to the gate is shared, so the joiner pays a smaller
+// delivery share and no small-order fee (their items ride in the run's combined drop).
+export const POOL_DELIVERY = 10;
 
 export type FeeLine = { key: "delivery" | "platform" | "small" | "night"; label: string; amount: number };
 export type Fees = {
@@ -27,16 +30,17 @@ function istHour(d: Date) {
   return Number(d.toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" })) % 24;
 }
 
-export function priceFees(server: Server, price: number, now = new Date(), opts: { delivery?: number } = {}): Fees {
-  const lines: FeeLine[] = [{ key: "delivery", label: "Delivery", amount: opts.delivery ?? DELIVERY_FEE[server] }];
+export function priceFees(server: Server, price: number, now = new Date(), opts: { pooled?: boolean } = {}): Fees {
+  const lines: FeeLine[] = [{ key: "delivery", label: opts.pooled ? "Delivery, shared run" : "Delivery", amount: opts.pooled ? POOL_DELIVERY : DELIVERY_FEE[server] }];
   if (PLATFORM_FEE[server]) lines.push({ key: "platform", label: "Platform fee", amount: PLATFORM_FEE[server] });
   const small = SMALL_ORDER[server];
-  if (price < small.under) lines.push({ key: "small", label: "Small-order fee", amount: small.fee });
+  const smallFee = !opts.pooled && price < small.under;
+  if (smallFee) lines.push({ key: "small", label: "Small-order fee", amount: small.fee });
   const h = istHour(now);
   if (LATE_NIGHT[server] && (h >= 23 || h < 6)) lines.push({ key: "night", label: "Late-night fee", amount: LATE_NIGHT[server] });
   const fee = lines.reduce((s, l) => s + l.amount, 0);
   return {
     lines, fee, total: price + fee,
-    nudge: price < small.under ? { more: small.under - price, saves: small.fee } : undefined,
+    nudge: smallFee ? { more: small.under - price, saves: small.fee } : undefined,
   };
 }

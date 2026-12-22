@@ -20,6 +20,10 @@ const MESSAGES: Record<string, string> = {
   too_many_requests: "You already have 3 requests waiting. Give your parent a moment.",
   already_decided: "This request was already answered.",
   duplicate: "Already recorded.",
+  no_hostel: "Add your hostel under Me first, so hostel-mates can share your rider.",
+  pool_closed: "That hostel run has already left. Order on your own or start a new run.",
+  pool_not_yours: "That run isn't going to your hostel.",
+  pool_already_in: "You're already in this run.",
 };
 
 export function dbError(message: string) {
