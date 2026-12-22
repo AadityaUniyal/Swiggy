@@ -1,13 +1,14 @@
 "use client";
 
-import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CircleAlert, CircleCheck, Sparkles } from "lucide-react";
 import { api } from "@/components/ui";
+import { browserSupabase } from "@/lib/supabase/client";
 import type { Me } from "@/lib/types";
 
 type Toast = { id: number; text: string; kind: "ok" | "err" | "party" };
-type Ctx = { me: Me | null; refresh: () => Promise<void>; toast: (text: string, kind?: Toast["kind"]) => void; familyIndex: number; setFamilyIndex: (i: number) => void };
+type Ctx = { me: Me | null; live: boolean; refresh: () => Promise<void>; toast: (text: string, kind?: Toast["kind"]) => void; familyIndex: number; setFamilyIndex: (i: number) => void };
 const AppCtx = createContext<Ctx | null>(null);
 
 export function useApp() {
@@ -33,11 +34,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [router, path]);
 
+  // Signed out here or in another tab: leave the app.
+  useEffect(() => {
+    const { data } = browserSupabase().auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") router.replace("/login?mode=signin");
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router]);
+
+  // Latest refresh for the realtime handler, without re-subscribing on every route change.
+  const refreshRef = useRef(refresh);
+  useEffect(() => { refreshRef.current = refresh; }, [refresh]);
+  const [live, setLive] = useState(false);
+  const uid = me?.profile?.id;
+
   useEffect(() => {
     const first = setTimeout(refresh, 0);
-    const poll = setInterval(() => document.visibilityState === "visible" && refresh(), 8000); // see the other side's updates
-    return () => { clearTimeout(first); clearInterval(poll); };
+    const back = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", back);
+    return () => { clearTimeout(first); document.removeEventListener("visibilitychange", back); };
   }, [refresh]);
+
+  // Live updates: the database pings `user:<id>` whenever this user's family
+  // data changes (see 0006_realtime.sql). A burst of pings becomes one reload.
+  useEffect(() => {
+    if (!uid) return;
+    const sb = browserSupabase();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => { clearTimeout(timer); timer = setTimeout(() => refreshRef.current(), 250); };
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let gone = false;
+    (async () => {
+      await sb.realtime.setAuth();
+      if (gone) return;
+      channel = sb.channel(`user:${uid}`, { config: { private: true } })
+        .on("broadcast", { event: "changed" }, reload)
+        .subscribe((status) => {
+          setLive(status === "SUBSCRIBED");
+          if (status === "SUBSCRIBED") reload(); // catch anything missed while connecting
+        });
+    })();
+    // Fallback if the live connection drops.
+    const poll = setInterval(() => { if (channel?.state !== "joined" && document.visibilityState === "visible") refreshRef.current(); }, 20000);
+    return () => { gone = true; clearTimeout(timer); clearInterval(poll); setLive(false); if (channel) sb.removeChannel(channel); };
+  }, [uid]);
 
   const toast = useCallback((text: string, kind: Toast["kind"] = "ok") => {
     const id = Date.now() + Math.random();
@@ -46,7 +86,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AppCtx value={{ me, refresh, toast, familyIndex, setFamilyIndex }}>
+    <AppCtx value={{ me, live, refresh, toast, familyIndex, setFamilyIndex }}>
       {children}
       <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] mx-auto grid max-w-sm justify-items-center gap-2 px-4 lg:top-5" aria-live="polite">
         {toasts.map((t) => (
