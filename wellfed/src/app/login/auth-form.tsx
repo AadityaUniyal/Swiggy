@@ -23,7 +23,9 @@ export default function AuthForm() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "err" | "info"; text: string } | null>(
-    params.get("error") === "link" ? { kind: "err", text: "That link has expired or was already used. Sign in, or ask for a new one." } : null,
+    params.get("error") === "link" ? { kind: "err", text: "That link has expired or was already used. Sign in, or ask for a new one." }
+    : params.get("error") === "confirmed" ? { kind: "info", text: "Your email is confirmed. Sign in with your password to continue." }
+    : params.get("error") === "demo" ? { kind: "err", text: "The demo couldn't start just now. Try again, or create your own account." } : null,
   );
   const google = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "on";
 
@@ -48,7 +50,7 @@ export default function AuthForm() {
       if (/already registered/i.test(error.message)) setMode("signin");
       return setMsg({ kind: "err", text: friendly(error.message) });
     }
-    if (!data.session) return setMsg({ kind: "info", text: "Almost there. Check your inbox for a confirmation link, then come back and sign in." });
+    if (!data.session) return setMsg({ kind: "info", text: "Almost there. Open the link we just emailed you in this browser, and you're in." });
     router.replace(next);
     router.refresh();
   }
