@@ -73,7 +73,8 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
               <Food src={latestNote.kind === "bonus" ? ART.party : ART.money} size={52} tone="pink" />
               <div className="min-w-0 flex-1 text-sm">
                 <div className="font-bold">{latestNote.kind === "bonus" ? `Streak bonus: +${inr(latestNote.amount)}` : `${parentName ?? "Your parent"} sent ${inr(latestNote.amount)}`}</div>
-                {cleanNote(latestNote.note) && <div className="truncate text-ink-2">“{cleanNote(latestNote.note)}”</div>}
+                {latestNote.kind === "bonus" ? <div className="truncate text-ink-2">From {parentName ?? "home"}, for 5 healthy meals</div>
+                  : cleanNote(latestNote.note) && <div className="truncate text-ink-2">“{cleanNote(latestNote.note)}”</div>}
               </div>
             </div>
           )}
@@ -84,7 +85,7 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
               <div className="min-w-0">
                 <div className="font-display text-lg font-extrabold leading-tight">{family.streak > 0 ? `${family.streak} healthy in a row` : "Start a healthy streak"}</div>
                 <div className="text-[13px] text-muted">
-                  {family.healthy_bonus > 0 ? `${5 - inStreak || 5} more for a ${inr(family.healthy_bonus)} bonus from ${parentName}` : "Good mess meals and healthy orders both count."}
+                  {family.healthy_bonus > 0 ? `${5 - inStreak || 5} more to ${parentName ? `${parentName}'s` : "the"} next ${inr(family.healthy_bonus)} bonus` : "Good mess meals and healthy orders both count."}
                 </div>
               </div>
             </div>
@@ -104,7 +105,7 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
                 <Stat label="Healthy" value={weekHealthy == null ? "–" : `${weekHealthy}%`} tone={weekHealthy != null && weekHealthy >= 60 ? "ok" : undefined} />
               </div>
               <div className="grid grid-cols-2 divide-x-2 divide-ink border-t-2 border-ink">
-                <Stat label="Mess meals" value={family.week.mess} sub="₹0 each" />
+                <Stat label="Mess meals" value={family.week.mess} />
                 <Stat label="On delivery" value={inr(family.week.spent)} />
               </div>
             </div>
@@ -115,7 +116,7 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
               <span className="grid size-11 shrink-0 place-items-center rounded-xl border-[1.5px] border-ink bg-sky-soft"><HandCoins className="size-5" strokeWidth={2.2} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold">{family.parent ? `Ask ${parentName} for a top-up` : "Invite a parent"}</span>
-                <span className="block text-[13px] text-muted">{fc.lasts ? "For exam week, a trip or a treat" : "You're on pace to run short this month"}</span>
+                {!fc.lasts && <span className="block text-[13px] font-semibold text-bad">On pace to run short this month</span>}
               </span>
               <ArrowRight className="size-5" strokeWidth={2.4} />
             </Link>
@@ -168,9 +169,7 @@ function TonightCard({ mess }: { mess?: StudentFamily["ledger"][number] }) {
   return (
     <Link href="/app/scan" className="card pop-sm press relative flex items-center gap-4 overflow-hidden bg-sky-soft p-5">
       <span className="min-w-0 flex-1">
-        <span className="eyebrow text-ink">Before you order</span>
-        <span className="mt-1 block font-display text-xl font-extrabold leading-tight tracking-tight">What&apos;s at the mess?</span>
-        <span className="mt-1 block text-[13px] text-ink-2">Snap the menu board. We&apos;ll tell you if it&apos;s worth eating.</span>
+        <span className="block font-display text-xl font-extrabold leading-tight tracking-tight">What&apos;s at the mess tonight?</span>
         <span className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl border-2 border-ink bg-ink px-4 text-sm font-bold text-white"><Camera className="size-4" strokeWidth={2.4} />Scan the mess</span>
       </span>
       <Food src={ART.camera} size={88} tile={false} className="animate-float shrink-0" />

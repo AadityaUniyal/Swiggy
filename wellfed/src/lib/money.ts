@@ -28,7 +28,8 @@ export function forecast(balance: number, ledger: Spend[], now = new Date()) {
   if (pace <= 0) return { pace: 0, lasts: true, runOut: null as Date | null, daysLeft };
   const days = Math.floor(balance / pace);
   const runOut = new Date(now.getTime() + days * 86_400_000);
-  return { pace, lasts: days >= daysLeft, runOut, daysLeft };
+  // Short by less than half a day's spend at month end still counts as on track.
+  return { pace, lasts: balance >= pace * (daysLeft - 0.5), runOut, daysLeft };
 }
 
 // Spend per day for the last n days, oldest first (for the wallet chart).
