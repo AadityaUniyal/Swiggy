@@ -1,0 +1,9 @@
+# Never upload secrets or local build output to Vercel
+.env*
+*.pem
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
