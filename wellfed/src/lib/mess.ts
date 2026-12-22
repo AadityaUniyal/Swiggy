@@ -31,7 +31,8 @@ const POOR = /\b(watery|thin|patla|patli|cold|stale|burnt|bland|oily|undercooked
 
 function rules(text: string): MessResult {
   const items = text.split(/[\n,+;]|\band\b/i).map((s) => s.trim()).filter(Boolean).slice(0, 12);
-  const display = items.map((i) => i.replace(POOR, "").replace(/\s+/g, " ").trim() || i);
+  // "dal (watery)" shows as "Dal": drop the quality words, then any brackets they leave empty.
+  const display = items.map((i) => i.replace(new RegExp(POOR.source, "gi"), "").replace(/\(\s*\)|\[\s*\]/g, "").replace(/\s+/g, " ").trim() || i);
   let proteinPts = 0;
   for (const i of items) {
     const w = STRONG_PROTEIN.test(i) ? 2 : LIGHT_PROTEIN.test(i) ? 1 : 0;
