@@ -26,7 +26,7 @@ export const MOODS: Mood[] = [
 type Query = { mood: string; text: string; veg: boolean; budget: number };
 
 export default function OrderFood({ profile, family, initialMood }: { profile: Profile; family: StudentFamily; initialMood?: Mood }) {
-  const { perDay, max: maxBudget, steps: budgets, initial } = budgetSteps(family.balance);
+  const { perDay, max: maxBudget, steps: budgets, initial } = budgetSteps(family);
   const now = nowRequest();
   const [q, setQ] = useState<Query>({
     mood: initialMood?.key ?? "now", text: initialMood?.text ?? now.text, veg: profile.veg, budget: initial,

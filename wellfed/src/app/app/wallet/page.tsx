@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { HandCoins, Receipt, WalletMinimal } from "lucide-react";
 import { Alert, Empty, Food, PageHeader, Section, Segmented, Sheet, Spinner, Stat, api } from "@/components/ui";
 import { ART } from "@/lib/food-art";
-import { dailySeries, daysLeftInMonth, inr, safePerDay } from "@/lib/money";
+import { dailySeries, inr, todayBudget } from "@/lib/money";
 import type { Entry } from "@/lib/types";
 import { useApp } from "../app-context";
 import { LedgerRow, RequestRow } from "../parts";
@@ -28,8 +28,7 @@ function Wallet() {
   if (!f) return <Empty icon={WalletMinimal} title="No wallet yet" body="Students get a wallet once they finish setting up." />;
 
   const parentName = f.parent?.full_name.split(" ")[0];
-  const days = daysLeftInMonth();
-  const perDay = safePerDay(f.balance, days);
+  const { days, budget: perDay } = todayBudget(f.balance, f.ledger);
   const series = dailySeries(f.ledger, 14);
   const max = Math.max(perDay, ...series.map((d) => d.spent), 1);
   const entries = f.ledger.filter((e) => filter === "all" || (filter === "in" ? e.amount > 0 : e.amount <= 0));

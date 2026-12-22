@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Camera, HandCoins, Leaf } from "lucide-react";
 import { Bar, Food, Section, Stat, useNow } from "@/components/ui";
 import { ART } from "@/lib/food-art";
-import { daysLeftInMonth, forecast, greeting, inr, safePerDay, shortDate } from "@/lib/money";
+import { forecast, greeting, inr, istDay, shortDate, todayBudget } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
 import { PickCard, nowRequest, useCheckout } from "./checkout";
@@ -14,18 +14,15 @@ import { budgetSteps, getPicks } from "./picks";
 
 const todayLine = (now: number) => new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const monthEnd = (now: number) => { const d = new Date(now); return shortDate(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
-const sameDay = (iso: string, now: number) => new Date(iso).toDateString() === new Date(now).toDateString();
+const sameDay = (iso: string, now: number) => istDay(iso) === istDay(now);
 
 export default function StudentHome({ profile, family }: { profile: Profile; family: StudentFamily }) {
   const now = useNow();
   const first = profile.full_name.split(" ")[0];
   const parentName = family.parent?.full_name.split(" ")[0];
-  const days = daysLeftInMonth();
-  const perDay = safePerDay(family.balance, days);
+  const { days, spent: todaySpent, budget: perDay, left: leftToday, tomorrow } = todayBudget(family.balance, family.ledger, new Date(now));
   const fc = forecast(family.balance, family.ledger);
   const base = Math.max(family.monthly_allowance ?? 0, family.month.funded, family.balance, 1);
-  const todaySpent = family.ledger.filter((e) => e.kind === "meal" && sameDay(e.created_at, now)).reduce((s, e) => s - e.amount, 0);
-  const leftToday = Math.max(0, perDay - todaySpent);
   const messToday = family.ledger.find((e) => e.kind === "mess" && sameDay(e.created_at, now));
   const latestNote = family.ledger.find((e) => (e.kind === "treat" || e.kind === "topup" || e.kind === "bonus") && now - Date.parse(e.created_at) < 3 * 86_400_000);
   const inStreak = family.streak % 5 || (family.streak > 0 ? 5 : 0);
@@ -52,13 +49,13 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
               {!family.parent && <Link href="/app/family" className="btn mt-5 w-full sm:w-fit">Invite a parent</Link>}
             </div>
           ) : (
-            <MoneyCard balance={family.balance} days={days} leftToday={leftToday} todaySpent={todaySpent} perDay={perDay} base={base}
+            <MoneyCard balance={family.balance} days={days} leftToday={leftToday} todaySpent={todaySpent} perDay={perDay} tomorrow={tomorrow} base={base}
               lasts={fc.lasts} pace={fc.pace} runOut={fc.runOut} monthEnd={monthEnd(now)} />
           )}
 
           <TonightCard mess={messToday} />
 
-          {family.balance >= 60 && <Picks family={family} veg={profile.veg} budget={budgetSteps(family.balance).initial} />}
+          {family.balance >= 60 && <Picks family={family} veg={profile.veg} budget={budgetSteps(family).initial} />}
 
         </div>
 
@@ -130,8 +127,8 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
   );
 }
 
-function MoneyCard({ balance, days, leftToday, todaySpent, perDay, base, lasts, pace, runOut, monthEnd }: {
-  balance: number; days: number; leftToday: number; todaySpent: number; perDay: number; base: number; lasts: boolean; pace: number; runOut: Date | null; monthEnd: string;
+function MoneyCard({ balance, days, leftToday, todaySpent, perDay, tomorrow, base, lasts, pace, runOut, monthEnd }: {
+  balance: number; days: number; leftToday: number; todaySpent: number; perDay: number; tomorrow: number; base: number; lasts: boolean; pace: number; runOut: Date | null; monthEnd: string;
 }) {
   const used = leftToday === 0 && todaySpent > 0;
   return (
@@ -140,7 +137,7 @@ function MoneyCard({ balance, days, leftToday, todaySpent, perDay, base, lasts, 
       <div className="eyebrow text-ink">{used ? "Today's budget is used" : "Safe to spend today"}</div>
       <div className="num mt-2 font-display text-[3.6rem] font-extrabold leading-none tracking-tight">{inr(used ? balance : leftToday)}</div>
       <p className="num mt-2 text-sm font-semibold text-ink-2">
-        {used ? `left for the month · ${inr(todaySpent)} spent today, ${inr(perDay)} back tomorrow`
+        {used ? `left for the month · ${inr(todaySpent)} spent today${days > 1 ? `, ${inr(tomorrow)} a day from tomorrow` : ""}`
           : `${inr(balance)} left · ${days} day${days === 1 ? "" : "s"} to go${todaySpent > 0 ? ` · ${inr(todaySpent)} spent today` : ""}`}
       </p>
       <Bar value={balance / base} tone={lasts ? "neutral" : "bad"} className="mt-5 h-3.5" />

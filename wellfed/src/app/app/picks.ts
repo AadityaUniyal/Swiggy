@@ -1,8 +1,9 @@
 "use client";
 
 import { api } from "@/components/ui";
-import { daysLeftInMonth, safePerDay } from "@/lib/money";
+import { todayBudget } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
+import type { StudentFamily } from "@/lib/types";
 
 // Client cache for meal picks, so Home, Order and the mess verdict share one
 // answer and taps feel instant. Live Swiggy searches take 2–3 s; a cached
@@ -32,10 +33,11 @@ export const prefetchPicks = (q: PickQuery) => { getPicks(q).catch(() => {}); };
 // After an order or a Swiggy connect/disconnect the old answers are stale.
 export const clearPicks = () => cache.clear();
 
-// Budget steps shown on Order, and the default one: today's safe amount,
+// Budget steps shown on Order, and the default one: what's left of today's budget,
 // rounded up to a step, between ₹150 and ₹400.
-export function budgetSteps(balance: number) {
-  const perDay = safePerDay(balance, daysLeftInMonth());
+export function budgetSteps(family: Pick<StudentFamily, "balance" | "ledger">) {
+  const balance = family.balance;
+  const perDay = todayBudget(balance, family.ledger).left;
   const max = Math.max(60, Math.min(balance, 1000));
   const steps = [...new Set([150, 250, 400].filter((x) => x < max).concat(max))];
   return { perDay, max, steps, initial: steps.find((x) => x >= Math.min(Math.max(perDay, 150), 400)) ?? max };

@@ -12,6 +12,19 @@ export function daysLeftInMonth(now = new Date()) {
 // How much the student can spend per day and still last till month end.
 export const safePerDay = (balance: number, days = daysLeftInMonth()) => Math.max(0, Math.floor(balance / Math.max(1, days)));
 
+// The calendar day in India, as YYYY-MM-DD.
+export const istDay = (d: Date | string | number) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+// Today's budget. It's fixed at the start of the day: the balance before today's orders, spread over the
+// days left. Spending lowers what's left today once, not twice. Every screen uses this one number.
+export function todayBudget(balance: number, ledger: { kind: string; amount: number; created_at: string }[], now = new Date()) {
+  const days = daysLeftInMonth(now);
+  const today = istDay(now);
+  const spent = ledger.filter((e) => e.kind === "meal" && istDay(e.created_at) === today).reduce((s, e) => s - e.amount, 0);
+  const budget = safePerDay(balance + spent, days);
+  return { days, spent, budget, left: Math.max(0, budget - spent), tomorrow: safePerDay(balance, Math.max(1, days - 1)) };
+}
+
 type Spend = { kind: string; amount: number; created_at: string };
 
 // Average daily food spend over the last `days` days (ordered meals only).

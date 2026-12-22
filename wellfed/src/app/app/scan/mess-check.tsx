@@ -63,7 +63,7 @@ export default function MessCheck() {
   const family = me?.family ?? null;
   const veg = me?.profile?.veg ?? false;
   // The "mess was bad" picks, shown right on the verdict when it says skip.
-  const messQuery = family ? { request: MESS_REQUEST, veg, budget: budgetSteps(family.balance).initial } : null;
+  const messQuery = family ? { request: MESS_REQUEST, veg, budget: budgetSteps(family).initial } : null;
   const [picks, setPicks] = useState<PlanResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
