@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Bike, Clock, Leaf } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { BadgePercent, Bike, Clock, Leaf } from "lucide-react";
 import { Alert, Food, Sheet, Spinner, VegMark, api } from "@/components/ui";
 import { dishArt } from "@/lib/food-art";
 import { inr } from "@/lib/money";
 import type { Suggestion } from "@/lib/planner";
 import type { StudentFamily } from "@/lib/types";
+import type { Offer } from "@/app/api/swiggy/coupons/route";
 import { useApp } from "./app-context";
 import { clearPicks } from "./picks";
 
@@ -74,6 +75,40 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
   );
 }
 
+// Offers Swiggy lists for this restaurant (read-only lookup, nothing is applied).
+const offerCache = new Map<string, Promise<Offer[]>>();
+function Offers({ restaurantId }: { restaurantId: string }) {
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!offerCache.has(restaurantId)) {
+      const p = api<{ offers: Offer[] }>(`/api/swiggy/coupons?restaurant=${encodeURIComponent(restaurantId)}`).then((r) => r.offers ?? [], () => []);
+      offerCache.set(restaurantId, p);
+      p.then((o) => { if (!o.length) offerCache.delete(restaurantId); });
+    }
+    offerCache.get(restaurantId)!.then((o) => { if (live) setOffers(o); });
+    return () => { live = false; };
+  }, [restaurantId]);
+  if (!offers?.length) return null;
+  return (
+    <section className="animate-rise rounded-2xl border-2 border-ink bg-pink-soft p-3">
+      <h4 className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold"><BadgePercent className="size-4" aria-hidden />Offers on Swiggy here</h4>
+      <ul className="grid gap-2">
+        {offers.slice(0, 3).map((o) => (
+          <li key={o.title} className={`flex items-start justify-between gap-2 ${o.applicable ? "" : "opacity-60"}`}>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold leading-snug">{o.title}</div>
+              {o.detail && <div className="line-clamp-2 text-xs text-muted">{o.detail}</div>}
+            </div>
+            {o.student && <span className="sticker shrink-0 bg-sun text-[10px]">Student</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-muted">Apply at Swiggy checkout. Not taken off this total.</p>
+    </section>
+  );
+}
+
 // Confirm + done sheets and the order call, shared by Home and Order.
 export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
   const { refresh, toast } = useApp();
@@ -117,6 +152,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
               <dt className="border-t-2 border-ink pt-2 font-bold">Total</dt><dd className="border-t-2 border-ink pt-2 text-right font-display text-lg font-extrabold">{inr(confirm.total)}</dd>
               <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - confirm.total)}</dd>
             </dl>
+            {confirm.live && confirm.restaurantId && <Offers restaurantId={confirm.restaurantId} />}
             {confirm.healthy && family.healthy_bonus > 0 && <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Leaf className="size-4 text-ok" aria-hidden />Counts toward your healthy streak bonus.</p>}
             {err && <Alert kind="err">{err}</Alert>}
             <button className="btn w-full" disabled={busy} onClick={() => order(confirm)}>{busy ? <><Spinner /> Placing order…</> : `Pay ${inr(confirm.total)} from allowance`}</button>

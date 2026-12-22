@@ -8,7 +8,7 @@ export type Suggestion = {
   id: string; name: string; vendor: string; server: Meal["server"]; price: number; fee: number; total: number;
   veg: boolean; kcal: number; protein: number; eta: number; healthy: boolean; why: string;
   // Live Swiggy results: nutrition is estimated, eta 0 = unknown, ticket = server-signed price for /api/order.
-  live?: boolean; image?: string; rating?: number; ticket?: string;
+  live?: boolean; image?: string; rating?: number; ticket?: string; restaurantId?: string;
 };
 export type PlanResult = {
   suggestions: Suggestion[]; note: string; trace: TraceEntry[]; engine: string;
