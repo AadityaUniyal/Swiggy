@@ -2,22 +2,25 @@
 node_modules/
 .next/
 out/
+build/
+coverage/
 *.tsbuildinfo
+next-env.d.ts
 
-# secrets and local platform links - never commit
+# secrets and local platform links: never commit
 .env
 .env.*
 !.env.example
+*.pem
 .vercel/
-.claude/settings.local.json
 
-# OS / editor
+# local tools and editors
+.claude/
+AGENTS.md
 .DS_Store
 Thumbs.db
+npm-debug.log*
 
-# competition materials: not public until Swiggy approves
+# private: competition drafts and raw survey responses
 submission/
-QUESTION_BANK.md
-
-# raw survey responses: private
 research/
