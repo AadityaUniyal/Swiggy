@@ -45,7 +45,7 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
         <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><VegMark veg={s.veg} />{eta(s) ? <><Clock className="size-3" aria-hidden />{eta(s)}</> : <span className="truncate">{s.vendor}</span>}</div>
         <div className="flex items-center justify-between">
           <span className="num font-display text-lg font-extrabold">{inr(s.total)}</span>
-          {s.healthy && <span className="sticker bg-lime px-1.5 text-[10px]"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
+          {s.healthy && <span className="sticker bg-lime px-1.5 text-[11px]"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
         </div>
       </button>
     );
@@ -100,7 +100,7 @@ function Offers({ restaurantId }: { restaurantId: string }) {
               <div className="text-sm font-semibold leading-snug">{o.title}</div>
               {o.detail && <div className="line-clamp-2 text-xs text-muted">{o.detail}</div>}
             </div>
-            {o.student && <span className="sticker shrink-0 bg-sun text-[10px]">Student</span>}
+            {o.student && <span className="sticker shrink-0 bg-sun text-[11px]">Student</span>}
           </li>
         ))}
       </ul>

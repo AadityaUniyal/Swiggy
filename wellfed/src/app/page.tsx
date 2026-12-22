@@ -325,7 +325,7 @@ export default function Landing() {
             <a href="#parents" className="decoration-grape decoration-2 underline-offset-4 hover:underline">For parents</a>
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/login?mode=signin" className="hidden h-10 items-center rounded-xl px-3.5 text-sm font-bold text-ink transition hover:bg-sunken sm:inline-flex">Sign in</Link>
+            <Link href="/login?mode=signin" className="inline-flex h-10 items-center rounded-xl px-2.5 text-sm font-bold text-ink transition hover:bg-sunken sm:px-3.5">Sign in</Link>
             <Link href="/login?mode=signup" className="btn btn-sm">Get started</Link>
           </div>
         </div>

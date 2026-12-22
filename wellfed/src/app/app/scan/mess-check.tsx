@@ -225,7 +225,7 @@ export default function MessCheck() {
         {!photo && (
           <div className="flex flex-wrap gap-1.5">
             {EXAMPLES.map((x) => (
-              <button key={x} type="button" onClick={() => setText(x.toLowerCase())} className="sticker bg-surface font-semibold transition hover:bg-lime-soft">{x}</button>
+              <button key={x} type="button" onClick={() => setText(x.toLowerCase())} className="sticker min-h-8 bg-surface font-semibold transition hover:bg-lime-soft">{x}</button>
             ))}
           </div>
         )}

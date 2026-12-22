@@ -16,6 +16,8 @@ export default function RequestsPage() {
   const all = (me.families ?? []).flatMap((f) => f.requests.map((r) => ({ ...r, student: f.student })));
   const pending = all.filter((r) => r.status === "pending");
   const done = all.filter((r) => r.status !== "pending");
+  const kids = (me.families ?? []).map((f) => f.student.full_name.split(" ")[0]).filter(Boolean);
+  const kid = kids.length === 1 ? kids[0] : "your child";
 
   async function decide(id: string, approve: boolean, amount: number, name: string) {
     setBusy(id);
@@ -31,7 +33,7 @@ export default function RequestsPage() {
     <div className="mx-auto grid max-w-2xl gap-6">
       <PageHeader title="Requests" sub={pending.length ? `${pending.length} waiting for you` : undefined} />
       {pending.length === 0 ? (
-        <Empty art={ART.party} title="You're all caught up" body="When your child asks for a top-up, it shows up here with their reason." />
+        <Empty art={ART.party} title="You're all caught up" body={`When ${kid} asks for a top-up, it shows up here with the reason.`} />
       ) : (
         <div className="grid gap-3">
           {pending.map((r) => {

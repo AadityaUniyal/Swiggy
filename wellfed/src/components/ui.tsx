@@ -85,7 +85,7 @@ export function Row({ icon, tone = "neutral", lead, title, sub, right, href, onC
       {lead ?? (icon && <IconTile icon={icon} tone={tone} />)}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-ink">{title}</span>
-        {sub && <span className="block truncate text-[13px] text-muted">{sub}</span>}
+        {sub && <span className="block text-[13px] leading-snug text-muted">{sub}</span>}
       </span>
       {right}
       {(chevron ?? !!(href || onClick)) && <ChevronRight className="size-5 shrink-0 text-ink" strokeWidth={2.2} aria-hidden />}

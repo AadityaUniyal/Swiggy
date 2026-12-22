@@ -104,7 +104,7 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
       </div>
       {(perDay === 0 || q.budget > perDay) && (
         <p className="-mt-2 text-xs font-semibold text-muted">
-          {perDay > 0 ? <>Above today&apos;s safe <span className="num">{inr(perDay)}</span></> : "Today's safe amount is used"}
+          {perDay > 0 ? <>More than the <span className="num">{inr(perDay)}</span> that&apos;s safe to spend today</> : "You've used today's safe-to-spend amount"}
         </p>
       )}
 
@@ -122,7 +122,7 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
             </div>
-            <button className="inline-flex items-center gap-1 justify-self-start px-1 text-xs font-bold text-muted hover:text-ink" onClick={() => setShowTrace(!showTrace)}>
+            <button type="button" aria-expanded={showTrace} className="-my-1.5 inline-flex min-h-9 items-center gap-1 justify-self-start px-1 text-xs font-bold text-muted hover:text-ink" onClick={() => setShowTrace(!showTrace)}>
               {plan.source === "swiggy" ? "How we found these · live Swiggy MCP" : `How we found these · demo menu${/rules/i.test(plan.engine) ? "" : ` + ${plan.engine}`}`}
               <ChevronDown className={`size-3.5 transition ${showTrace ? "rotate-180" : ""}`} aria-hidden />
             </button>

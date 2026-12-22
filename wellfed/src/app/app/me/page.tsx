@@ -60,7 +60,7 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
           </div>
           <div className="min-w-0">
             <p className="label">Avatar</p>
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1">
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {AVATARS.map((a) => (
                 <button key={a} onClick={() => setAvatar(a)} aria-label={`Avatar ${a}`} aria-pressed={avatar === a}
                   className={`grid size-12 shrink-0 place-items-center rounded-full border-2 text-[24px] transition active:scale-95 ${avatar === a ? "border-ink bg-lime shadow-[2px_2px_0_var(--color-ink)]" : "border-transparent bg-sunken hover:border-ink"}`}>{a}</button>

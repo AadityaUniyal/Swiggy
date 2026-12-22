@@ -33,13 +33,13 @@ export function LedgerRow({ e, privateView = true }: { e: Pick<Entry, "kind" | "
       {food ? <Food src={e.kind === "mess" ? ART.mess : dishArt(title)} size={42} tone={k.tone} /> : <IconTile icon={k.icon} tone={k.tone} size={42} />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold">{title}</span>
-        <span className="block truncate text-[13px] text-muted">{sub}</span>
+        <span className="line-clamp-2 text-[13px] leading-snug text-muted">{sub}</span>
       </span>
       <span className="text-right">
         <span className={`num block text-[15px] font-bold ${e.amount > 0 ? "text-ok" : e.amount === 0 ? "text-muted" : "text-ink"}`}>
           {e.amount === 0 ? "₹0" : `${e.amount > 0 ? "+" : "−"}${inr(Math.abs(e.amount))}`}
         </span>
-        {e.healthy && <span className="mt-0.5 inline-flex items-center gap-0.5 rounded-full bg-lime px-1.5 text-[10px] font-bold text-ink"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
+        {e.healthy && <span className="mt-0.5 inline-flex items-center gap-0.5 rounded-full bg-lime px-1.5 text-[11px] font-bold text-ink"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
       </span>
     </li>
   );

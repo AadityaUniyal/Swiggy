@@ -70,7 +70,9 @@ body {
 .btn-soft { @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-grape-soft px-5 text-[15px] font-bold text-ink transition active:translate-y-px disabled:pointer-events-none disabled:opacity-45; }
 .btn-ghost { @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-surface px-5 text-[15px] font-bold text-ink transition hover:bg-sunken active:translate-y-px disabled:pointer-events-none disabled:opacity-45; }
 .btn-sm { @apply h-10 rounded-xl px-4 text-sm; }
-.link { @apply text-sm font-bold text-ink underline decoration-grape decoration-2 underline-offset-4 hover:text-grape; }
+.link { @apply relative text-sm font-bold text-ink underline decoration-grape decoration-2 underline-offset-4 hover:text-grape; }
+/* Text links are short; widen the tap area to ~44px without moving anything. */
+.link::after { content: ""; position: absolute; inset: -12px -8px; }
 
 /* ---------- inputs ---------- */
 .field { @apply h-12 w-full rounded-2xl border-2 border-ink bg-surface px-4 text-[15px] text-ink outline-none transition placeholder:text-subtle focus:shadow-[3px_3px_0_var(--color-grape)]; }
