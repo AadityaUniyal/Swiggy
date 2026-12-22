@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Camera, HandCoins, Leaf } from "lucide-react";
+import { ArrowRight, Camera, Eye, HandCoins, Leaf } from "lucide-react";
 import { Bar, Food, Section, Stat, useNow } from "@/components/ui";
 import { ART } from "@/lib/food-art";
-import { forecast, greeting, inr, istDay, shortDate, todayBudget } from "@/lib/money";
+import { forecast, greeting, inr, istDay, MONEY_STATUS, shortDate, todayBudget } from "@/lib/money";
 import type { PlanResult } from "@/lib/planner";
 import type { Profile, StudentFamily } from "@/lib/types";
 import { PickCard, nowRequest, useCheckout } from "./checkout";
@@ -102,6 +102,8 @@ export default function StudentHome({ profile, family }: { profile: Profile; fam
               </div>
             </div>
           </Section>
+
+          {family.parent && <ParentSees family={family} parentName={parentName!} />}
 
           {!empty && (
             <Link href={family.parent ? "/app/wallet?ask=1" : "/app/family"} className="card press flex items-center gap-3 p-4 hover:bg-sunken">
@@ -201,5 +203,25 @@ function Picks({ family, veg, budget }: { family: StudentFamily; veg: boolean; b
       </div>
       {checkout.sheets}
     </Section>
+  );
+}
+
+// What the parent sees right now, so the student never has to wonder.
+function ParentSees({ family, parentName }: { family: StudentFamily; parentName: string }) {
+  const money = MONEY_STATUS[family.money_status];
+  const extra = [family.sharing.meals && `${family.last_week.meals} meals`, family.sharing.healthy && `${family.last_week.healthy} healthy meals`,
+    family.sharing.balance && `${inr(family.balance)} left`].filter(Boolean).join(" · ");
+  return (
+    <Link href="/app/family" className="card press flex items-center gap-3 p-4 hover:bg-sunken">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl border-[1.5px] border-ink bg-grape-soft"><Eye className="size-5" strokeWidth={2.2} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">What {parentName} sees</span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+          <span className={`sticker px-2 py-0 text-[11px] ${money.tone}`}>{money.label}</span>
+          <span>{extra || "Nothing about your meals"}</span>
+        </span>
+      </span>
+      <ArrowRight className="size-5" strokeWidth={2.4} />
+    </Link>
   );
 }
