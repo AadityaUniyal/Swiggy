@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { EmojiAvatar, LogoMark, Wordmark } from "@/components/brand";
 import { Phone, Reveal, Story } from "@/components/landing";
+import { DemoButtons } from "@/components/demo";
 import { ART, dishArt } from "@/lib/food-art";
 
 type Icon = ComponentType<LucideProps>;
@@ -351,6 +352,7 @@ export default function Landing() {
             <Link href="/login?mode=signup" className="btn h-14 px-7 text-base">Get started <ArrowRight className="size-5" aria-hidden /></Link>
             <Link href="/login?mode=signup" className="btn-ghost h-14 px-6 text-base">I&apos;m a parent</Link>
           </div>
+          <DemoButtons className="mt-6" />
           <p className="mt-5 flex items-center gap-2 text-[13px] font-semibold text-muted"><Store className="size-4" aria-hidden />Orders from Swiggy Food &amp; Instamart</p>
         </div>
 

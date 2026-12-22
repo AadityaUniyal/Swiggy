@@ -97,7 +97,12 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
         </div>
       )}
 
-      <Section title="Account"><Password /></Section>
+      <Section title="Account">
+        {/* The shared demo family's sign-in is locked so every visitor gets the same accounts. */}
+        {email?.endsWith("@wellfed.test")
+          ? <div className="card p-4 text-[13px] text-muted"><b className="text-ink">Demo account.</b> Its email and password can&apos;t be changed. Sign out and create your own account to keep your data.</div>
+          : <Password />}
+      </Section>
 
       <Section title="About">
         <div className="group-list">

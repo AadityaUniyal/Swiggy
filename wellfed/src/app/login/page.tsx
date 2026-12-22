@@ -5,6 +5,7 @@ import { Lock } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { ART, dishArt } from "@/lib/food-art";
 import AuthForm from "./auth-form";
+import { DemoButtons } from "@/components/demo";
 
 export const metadata = { title: "Sign in" };
 
@@ -62,6 +63,7 @@ export default function LoginPage() {
         <Suspense fallback={<div className="skeleton h-96 w-full max-w-sm" />}>
           <AuthForm />
         </Suspense>
+        <DemoButtons compact className="relative z-10 mt-6 w-full max-w-sm" />
       </main>
     </div>
   );
