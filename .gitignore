@@ -14,3 +14,7 @@ out/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# competition materials: not public until Swiggy approves
+submission/
+QUESTION_BANK.md
