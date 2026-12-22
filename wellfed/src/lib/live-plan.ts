@@ -124,9 +124,10 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
   const ok = (x: (typeof fits)[number], picked: typeof fits) =>
     !(hasFood && x.server === "instamart" && picked.some((p) => p.server === "instamart"));
   const picked: typeof fits = [];
-  for (const x of fits) if (picked.length < 3 && ok(x, picked) && !picked.some((p) => p.shop === x.shop)) picked.push(x);
-  for (const x of fits) if (picked.length < 3 && ok(x, picked) && !picked.includes(x)) picked.push(x);
-  for (const x of fits) if (picked.length < 3 && !picked.includes(x)) picked.push(x);
+  const n = input.count ?? 3;
+  for (const x of fits) if (picked.length < n && ok(x, picked) && !picked.some((p) => p.shop === x.shop)) picked.push(x);
+  for (const x of fits) if (picked.length < n && ok(x, picked) && !picked.includes(x)) picked.push(x);
+  for (const x of fits) if (picked.length < n && !picked.includes(x)) picked.push(x);
 
   const suggestions: Suggestion[] = picked.map((p) => {
     const x: Suggestion = { ...p };

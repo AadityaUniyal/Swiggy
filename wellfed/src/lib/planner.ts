@@ -14,7 +14,7 @@ export type PlanResult = {
   suggestions: Suggestion[]; note: string; trace: TraceEntry[]; engine: string;
   source?: "swiggy" | "demo"; address?: string; notice?: string;
 };
-export type PlanInput = { request: string; veg: boolean; budget: number; dislikes?: string };
+export type PlanInput = { request: string; veg: boolean; budget: number; dislikes?: string; count?: number };
 
 // Dish words the student said they dislike ("paneer, mushroom").
 const dislikeWords = (d = "") => d.toLowerCase().split(/[,;/]+|\band\b/).map((w) => w.trim()).filter((w) => w.length > 2);
@@ -131,7 +131,7 @@ export async function planMeal(input: PlanInput): Promise<PlanResult> {
   const mcp = createMcpSession();
   mcp.searchMenu({ query: input.request, veg_only: input.veg, max_price: input.budget });
   if (/stock|grocer|room|fruit|exam|instamart/i.test(input.request)) mcp.searchProducts({ query: input.request, max_price: input.budget });
-  const suggestions = rulesPick(input);
+  const suggestions = rulesPick(input, new Set(), input.count ?? 3);
   return {
     suggestions,
     note: suggestions.length ? "Picked to keep you full and on budget." : "Nothing fits this budget. Try raising it a little.",

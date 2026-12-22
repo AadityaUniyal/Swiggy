@@ -8,13 +8,13 @@ import type { PlanResult } from "@/lib/planner";
 // answer and taps feel instant. Live Swiggy searches take 2–3 s; a cached
 // answer is reused for 5 minutes (its signed prices last 30).
 
-export type PickQuery = { request: string; veg: boolean; budget: number };
+export type PickQuery = { request: string; veg: boolean; budget: number; count?: number };
 
 export const MESS_REQUEST = "Mess food was bad tonight, I need a proper filling dinner";
 
 const TTL = 5 * 60_000;
 const cache = new Map<string, { at: number; p: Promise<PlanResult> }>();
-const key = (q: PickQuery) => JSON.stringify([q.request, q.veg, q.budget]);
+const key = (q: PickQuery) => JSON.stringify([q.request, q.veg, q.budget, q.count ?? 3]);
 
 export function getPicks(q: PickQuery) {
   const k = key(q);

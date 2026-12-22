@@ -18,11 +18,11 @@ export async function POST(req: Request) {
   const me = await rpc<Me>(client, "me");
   if (me.error) return me.error;
   if (me.data?.profile?.role !== "student") return fail("Only students can plan meals.", 403);
-  const parsed = z.object({ request: z.string().trim().max(300).default(""), veg: z.boolean().optional(), budget: z.number().int().min(60).max(3000) })
+  const parsed = z.object({ request: z.string().trim().max(300).default(""), veg: z.boolean().optional(), budget: z.number().int().min(60).max(3000), count: z.number().int().min(1).max(10).optional() })
     .safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail("Budget must be between ₹60 and ₹3,000.");
   const p = me.data.profile;
-  const input = { request: parsed.data.request, budget: parsed.data.budget, veg: parsed.data.veg ?? p.veg, dislikes: p.dislikes };
+  const input = { request: parsed.data.request, budget: parsed.data.budget, veg: parsed.data.veg ?? p.veg, dislikes: p.dislikes, count: parsed.data.count };
 
   const link = swiggyAvailable((await headers()).get("host")) ? await readLink(user.id) : null;
   if (link) {
