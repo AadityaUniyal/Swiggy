@@ -1,14 +1,15 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BadgePercent, Bike, Clock, DoorClosed, Leaf, MapPin } from "lucide-react";
+import { BadgePercent, Bike, Check, Clock, DoorClosed, Leaf, MapPin, Users } from "lucide-react";
 import { Alert, Food, Sheet, Spinner, VegMark, api } from "@/components/ui";
 import { dishArt } from "@/lib/food-art";
 import { inr } from "@/lib/money";
 import { gateCheck, type GateCheck } from "@/lib/curfew";
+import { POOL_DELIVERY, priceFees } from "@/lib/fees";
 import type { Suggestion } from "@/lib/planner";
-import type { StudentFamily } from "@/lib/types";
+import type { Pool, StudentFamily } from "@/lib/types";
 import type { Offer } from "@/app/api/swiggy/coupons/route";
 import { useApp } from "./app-context";
 import { clearPicks } from "./picks";
@@ -133,25 +134,79 @@ function Offers({ restaurantId }: { restaurantId: string }) {
   );
 }
 
+const minsLeft = (iso: string) => Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+
+// A hostel run from this vendor: join it (cheaper delivery) or start one for hostel-mates.
+function RunChoice({ pool, mode, setMode, s, spot, save }: {
+  pool: Pool | null; mode: "solo" | "join" | "open"; setMode: (m: "solo" | "join" | "open") => void; s: Suggestion; spot: string; save: number;
+}) {
+  if (pool && !pool.joined) {
+    const on = mode === "join";
+    return (
+      <button type="button" aria-pressed={on} onClick={() => setMode(on ? "solo" : "join")}
+        className="press flex items-start gap-3 rounded-2xl border-2 border-ink bg-sky-soft p-3 text-left aria-pressed:bg-lime-soft">
+        <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border-2 border-ink ${on ? "bg-ink text-white" : "bg-surface"}`}>{on && <Check className="size-4" strokeWidth={3} aria-hidden />}</span>
+        <span className="min-w-0">
+          <span className="block font-bold leading-snug">Join the {pool.gate || pool.hostel} run from {pool.vendor}</span>
+          <span className="num block text-[13px] text-muted">Leaves in {minsLeft(pool.closes_at)} min · {pool.orders} {pool.orders === 1 ? "order" : "orders"} in it · delivery {inr(POOL_DELIVERY)}, no small-order fee</span>
+          {save > 0 && <span className="sticker num mt-1.5 bg-lime text-[11px]">Saves {inr(save)}</span>}
+          {pool.demo && <span className="mt-1 block text-[11px] text-subtle">Simulated run for the demo</span>}
+        </span>
+      </button>
+    );
+  }
+  if (pool?.joined || !spot) return null;
+  const on = mode === "open";
+  return (
+    <button type="button" aria-pressed={on} onClick={() => setMode(on ? "solo" : "open")}
+      className="press flex items-start gap-3 rounded-2xl border-2 border-dashed border-ink p-3 text-left aria-pressed:border-solid aria-pressed:bg-sky-soft">
+      <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border-2 border-ink ${on ? "bg-ink text-white" : "bg-surface"}`}>{on && <Check className="size-4" strokeWidth={3} aria-hidden />}</span>
+      <span className="min-w-0">
+        <span className="block font-bold leading-snug">Start a hostel run</span>
+        <span className="block text-[13px] text-muted">For 15 min, hostel-mates ordering from {s.vendor} ride along to {spot} for {inr(POOL_DELIVERY)} delivery. They won&apos;t see it&apos;s you.</span>
+      </span>
+    </button>
+  );
+}
+
 // Confirm + done sheets and the order call, shared by Home and Order.
 export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
   const { refresh, toast, me } = useApp();
   const profile = me?.profile;
   const spot = [profile?.gate, profile?.hostel].filter(Boolean).join(", ");
   const [confirm, setConfirm] = useState<Suggestion | null>(null);
-  const [done, setDone] = useState<{ s: Suggestion; eta: number; ref: string; bonus: number; balance: number } | null>(null);
+  const [done, setDone] = useState<{ s: Suggestion; eta: number; ref: string; bonus: number; balance: number; run: "join" | "open" | "solo" } | null>(null);
+  const [pool, setPool] = useState<Pool | null>(null);
+  const [mode, setMode] = useState<"solo" | "join" | "open">("solo");
+  const asked = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const start = useCallback((s: Suggestion) => { setErr(null); setConfirm(s); }, []);
+  const start = useCallback((s: Suggestion) => {
+    setErr(null); setConfirm(s); setPool(null); setMode("solo");
+    asked.current = s.id;
+    api<{ pool: Pool | null }>(`/api/pool?vendor=${encodeURIComponent(s.vendor)}&server=${s.server}`).then((r) => {
+      if (asked.current !== s.id) return;
+      setPool(r.pool);
+      if (r.pool && !r.pool.joined) setMode("join"); // cheaper, so it's the default
+    }, () => {});
+  }, []);
+
+  // What this order costs with the run choice applied. Matches what /api/order charges.
+  const priced = confirm && (mode === "join"
+    ? priceFees(confirm.server, confirm.price, new Date(), { pooled: true })
+    : { lines: confirm.fees?.lines ?? [{ key: "delivery" as const, label: "Delivery", amount: confirm.fee }], total: confirm.total, nudge: confirm.fees?.nudge });
 
   async function order(s: Suggestion) {
+    if (!priced) return;
     setBusy(true); setErr(null);
+    const run = mode === "join" && pool ? { join: pool.id } : mode === "open" ? "open" : undefined;
     try {
-      const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order", s.ticket ? { ticket: s.ticket } : { item_id: s.id, expect: s.total });
+      const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order",
+        { ...(s.ticket ? { ticket: s.ticket } : { item_id: s.id }), expect: priced.total, ...(run ? { pool: run } : {}) });
       clearPicks(); // balances and tickets changed
       setConfirm(null);
-      setDone({ s, eta: r.eta, ref: r.order_ref, bonus: r.bonus, balance: r.balance });
+      setDone({ s, eta: r.eta, ref: r.order_ref, bonus: r.bonus, balance: r.balance, run: run ? mode : "solo" });
       if (r.bonus) toast(`5 healthy in a row · +${inr(r.bonus)} bonus`, "party");
       else if (s.healthy && r.streak > 1) toast(`${r.streak} healthy meals in a row`);
       onPlaced?.();
@@ -163,7 +218,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
   const sheets = (
     <>
       <Sheet open={!!confirm} onClose={() => setConfirm(null)} title="Confirm order">
-        {confirm && (
+        {confirm && priced && (
           <div className="grid gap-4">
             <div className="flex items-center gap-3">
               <Dish s={confirm} size={64} tone="sun" />
@@ -174,15 +229,16 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
             </div>
             <dl className="num grid grid-cols-2 gap-y-2 rounded-2xl border-2 border-ink bg-sunken p-4 text-sm">
               <dt className="text-muted">Item</dt><dd className="text-right font-semibold">{inr(confirm.price)}</dd>
-              {(confirm.fees?.lines ?? [{ key: "delivery", label: "Delivery", amount: confirm.fee }]).map((l) => (
+              {priced.lines.map((l) => (
                 <Fragment key={l.key}><dt className="text-muted">{l.label}</dt><dd className="text-right font-semibold">{inr(l.amount)}</dd></Fragment>
               ))}
-              <dt className="border-t-2 border-ink pt-2 font-bold">Total</dt><dd className="border-t-2 border-ink pt-2 text-right font-display text-lg font-extrabold">{inr(confirm.total)}</dd>
-              <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - confirm.total)}</dd>
+              <dt className="border-t-2 border-ink pt-2 font-bold">Total</dt><dd className="border-t-2 border-ink pt-2 text-right font-display text-lg font-extrabold">{inr(priced.total)}</dd>
+              <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - priced.total)}</dd>
             </dl>
-            {confirm.fees?.nudge && (
+            <RunChoice pool={pool} mode={mode} setMode={setMode} s={confirm} spot={spot} save={confirm.total - priceFees(confirm.server, confirm.price, new Date(), { pooled: true }).total} />
+            {priced.nudge && mode !== "join" && (
               <p className="rounded-2xl border-2 border-dashed border-ink px-3 py-2 text-sm">
-                <span className="font-semibold">Add <span className="num">{inr(confirm.fees.nudge.more)}</span> more food</span> and the <span className="num">{inr(confirm.fees.nudge.saves)}</span> small-order fee goes away.
+                <span className="font-semibold">Add <span className="num">{inr(priced.nudge.more)}</span> more food</span> and the <span className="num">{inr(priced.nudge.saves)}</span> small-order fee goes away.
               </p>
             )}
             <GateNote g={gateCheck(confirm.eta, profile?.curfew)} long />
@@ -192,7 +248,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
             {confirm.live && confirm.restaurantId && <Offers restaurantId={confirm.restaurantId} />}
             {confirm.healthy && family.healthy_bonus > 0 && <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Leaf className="size-4 text-ok" aria-hidden />Counts toward your healthy streak bonus.</p>}
             {err && <Alert kind="err">{err}</Alert>}
-            <button className="btn w-full" disabled={busy} onClick={() => order(confirm)}>{busy ? <><Spinner /> Placing order…</> : `Pay ${inr(confirm.total)} from allowance`}</button>
+            <button className="btn w-full" disabled={busy} onClick={() => order(confirm)}>{busy ? <><Spinner /> Placing order…</> : `Pay ${inr(priced.total)} from allowance`}</button>
             <p className="text-center text-xs text-subtle">{confirm.live ? "Live Swiggy price, fees estimated · test mode: charged to your allowance, no real Swiggy order is placed" : "Fees estimated · test mode, no real Swiggy order yet"}</p>
           </div>
         )}
@@ -208,6 +264,11 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
             <div className="mt-3 font-display text-2xl font-extrabold tracking-tight">{done.s.name}</div>
             <p className="num text-sm text-muted">{done.eta ? `On the way · about ${done.eta} min` : "Logged"} · {done.ref}</p>
             {done.eta > 0 && spot && <p className="text-sm font-semibold">Meet the rider at {spot}</p>}
+            {done.run !== "solo" && (
+              <p className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-sky-soft px-3 py-1 text-sm font-semibold">
+                <Users className="size-4" aria-hidden />{done.run === "join" ? "Riding in your hostel's run" : "Your run is open for 15 min"}
+              </p>
+            )}
             <div className="mt-3 grid w-full grid-cols-2 gap-2">
               <div className="rounded-2xl border-2 border-ink bg-sun-soft p-3"><div className="num font-display text-xl font-extrabold">{inr(done.balance)}</div><div className="text-xs font-semibold text-muted">left this month</div></div>
               <div className={`rounded-2xl border-2 border-ink p-3 ${done.s.healthy ? "bg-lime-soft" : "bg-pink-soft"}`}>
