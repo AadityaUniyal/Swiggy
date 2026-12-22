@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { FlaskConical, Leaf, LogOut, ShieldCheck, Sparkles } from "lucide-react";
+import { FlaskConical, KeyRound, Leaf, LogOut, ShieldCheck, Sparkles } from "lucide-react";
 import { AVATARS, EmojiAvatar } from "@/components/brand";
-import { Row, Section, Spinner, Toggle, api } from "@/components/ui";
+import { Alert, Row, Section, Spinner, Toggle, api } from "@/components/ui";
 import { browserSupabase } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { useApp } from "../app-context";
@@ -18,7 +17,6 @@ export default function MePage() {
 
 function ProfileForm({ p, email }: { p: Profile; email?: string }) {
   const { refresh, toast } = useApp();
-  const router = useRouter();
   const [name, setName] = useState(p.full_name);
   const [avatar, setAvatar] = useState(p.avatar);
   const [college, setCollege] = useState(p.college ?? "");
@@ -38,9 +36,7 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
     setBusy(false);
   }
   async function signOut() {
-    await browserSupabase().auth.signOut();
-    router.replace("/");
-    router.refresh();
+    await browserSupabase().auth.signOut({ scope: "local" }); // the app provider then leaves the app
   }
 
   return (
@@ -101,6 +97,8 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
         </div>
       )}
 
+      <Section title="Account"><Password /></Section>
+
       <Section title="About">
         <div className="group-list">
           <Row icon={ShieldCheck} tone="lime" title="Your privacy" href={student ? "/app/family" : undefined}
@@ -112,5 +110,52 @@ function ProfileForm({ p, email }: { p: Profile; email?: string }) {
 
       <button className="btn-ghost text-bad hover:bg-bad-soft" onClick={signOut}><LogOut className="size-[18px]" aria-hidden />Sign out</button>
     </div>
+  );
+}
+
+// Change password while signed in.
+function Password() {
+  const { toast } = useApp();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const password = String(f.get("password"));
+    if (password !== String(f.get("confirm"))) return setErr("The two passwords don't match.");
+    setBusy(true); setErr(null);
+    const { error } = await browserSupabase().auth.updateUser({ password });
+    setBusy(false);
+    if (error) return setErr(/different from the old/i.test(error.message) ? "That's your current password. Pick a new one." : error.message);
+    form.reset(); setOpen(false); toast("Password changed");
+  }
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="card press flex w-full items-center gap-3 p-4 text-left">
+        <span className="grid size-10 place-items-center rounded-xl border-2 border-ink bg-sky"><KeyRound className="size-[18px]" aria-hidden /></span>
+        <span className="font-bold">Change password</span>
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="card grid gap-4 p-5">
+      <div>
+        <label className="label" htmlFor="new-password">New password</label>
+        <input id="new-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="field" placeholder="8+ characters" />
+      </div>
+      <div>
+        <label className="label" htmlFor="confirm-password">Type it again</label>
+        <input id="confirm-password" name="confirm" type="password" required minLength={8} autoComplete="new-password" className="field" />
+      </div>
+      {err && <Alert kind="err">{err}</Alert>}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn-ghost" onClick={() => { setOpen(false); setErr(null); }}>Cancel</button>
+        <button className="btn" disabled={busy}>{busy ? <><Spinner /> Saving…</> : "Save"}</button>
+      </div>
+    </form>
   );
 }

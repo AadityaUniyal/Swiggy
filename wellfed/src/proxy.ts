@@ -22,9 +22,17 @@ export async function proxy(request: NextRequest) {
     url.search = `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(url);
   }
+  // Already signed in: skip the sign-in page (keeps any same-site ?next=).
+  if (data.user && path === "/login") {
+    const url = request.nextUrl.clone();
+    const next = url.searchParams.get("next");
+    url.pathname = next && /^\/(?![/\\])/.test(next) ? next.split("?")[0] : "/app";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   return response;
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/onboarding"],
+  matcher: ["/app/:path*", "/onboarding", "/login"],
 };
