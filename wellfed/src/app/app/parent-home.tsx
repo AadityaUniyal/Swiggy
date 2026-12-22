@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Flame, Gift, Inbox, Link2, Lock, Plus, Sparkles } from "lucide-react";
 import { EmojiAvatar } from "@/components/brand";
-import { Alert, Food, IconTile, Section, Segmented, Spinner, api, useNow, type Icon, type Tone } from "@/components/ui";
+import { Alert, Bar, Food, IconTile, Section, Segmented, Spinner, api, useNow, type Icon, type Tone } from "@/components/ui";
 import { ART } from "@/lib/food-art";
 import { daysLeftInMonth, greeting, inr, safePerDay, timeAgo } from "@/lib/money";
 import type { ParentFamily, Profile } from "@/lib/types";
 import { useApp } from "./app-context";
-import { PaySheet } from "./parts";
+import { LedgerRow, PaySheet } from "./parts";
 
 const todayLine = (now: number) => new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 
@@ -40,7 +40,7 @@ function BigStat({ label, value, locked, tone }: { label: string; value: React.R
   return (
     <div className={`min-w-0 rounded-2xl border-2 border-ink p-3 ${locked ? "bg-sunken" : tone}`}>
       <div className="text-[11px] font-bold uppercase tracking-wide text-ink/70">{label}</div>
-      <div className={`num mt-1 font-display text-[24px] font-extrabold leading-none tracking-tight sm:text-[28px] ${locked ? "text-subtle" : "text-ink"}`}>
+      <div className={`num mt-1 font-display text-[22px] font-extrabold leading-none tracking-tight sm:text-[26px] lg:text-[22px] 2xl:text-[28px] ${locked ? "text-subtle" : "text-ink"}`}>
         {locked ? <span className="inline-flex items-center gap-1 text-base"><Lock className="size-4" aria-hidden />Private</span> : value}
       </div>
     </div>
@@ -65,7 +65,7 @@ function CheckIn({ f }: { f: ParentFamily }) {
   }, [f.id, f.week_meals, f.balance]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-start">
       <div className="card pop animate-rise relative overflow-hidden p-0">
         <div className="flex items-center gap-3 border-b-2 border-ink bg-pink-soft p-5">
           <EmojiAvatar emoji={f.student.avatar} role="student" size={56} />
@@ -130,7 +130,13 @@ function CheckIn({ f }: { f: ParentFamily }) {
             <QuickSend icon={Gift} tone="pink" title="Send a treat" onClick={() => setSheet("treat")} />
           </div>
         </Section>
-        <Link href="/app/pay" className="link justify-self-start px-1">Allowance, bonus and history <ArrowRight className="inline size-3.5" /></Link>
+        <MonthCard f={f} name={name} month={month} days={days} perDay={perDay} />
+
+        {f.funding.length > 0 && (
+          <Section title="Recent" action={<Link href="/app/pay" className="link">See all</Link>}>
+            <ul className="group-list">{f.funding.slice(0, 4).map((x, i) => <LedgerRow key={`${x.created_at}-${i}`} e={x} privateView={false} />)}</ul>
+          </Section>
+        )}
       </div>
 
       {sheet && (
@@ -138,6 +144,41 @@ function CheckIn({ f }: { f: ParentFamily }) {
           amount={sheet === "allowance" ? Math.round(f.monthly_need / 500) * 500 : sheet === "treat" ? 250 : 500}
           title={sheet === "allowance" ? `${name}'s monthly allowance` : sheet === "treat" ? `Send ${name} a treat` : `Top up ${name}'s allowance`} />
       )}
+    </div>
+  );
+}
+
+// What the parent has sent this month and, if shared, what is left of it.
+function MonthCard({ f, name, month, days, perDay }: { f: ParentFamily; name: string; month: string; days: number; perDay: number | null }) {
+  const base = Math.max(f.month_funded, f.balance ?? 0, 1);
+  return (
+    <div className="card grid gap-4 p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-bold">{month}</h2>
+        <Link href="/app/pay" className="link text-sm">Manage</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <div className="text-[12px] font-semibold text-muted">You sent</div>
+          <div className="num font-display text-[26px] font-extrabold leading-tight tracking-tight">{inr(f.month_funded)}</div>
+        </div>
+        <div>
+          <div className="text-[12px] font-semibold text-muted">{name} has left</div>
+          <div className={`num font-display text-[26px] font-extrabold leading-tight tracking-tight ${f.balance == null ? "text-subtle" : ""}`}>
+            {f.balance == null ? <span className="inline-flex items-center gap-1 text-base"><Lock className="size-4" aria-hidden />Private</span> : inr(f.balance)}
+          </div>
+        </div>
+      </div>
+      {f.balance != null && (
+        <div>
+          <Bar value={f.balance / base} tone="lime" className="h-3" />
+          <p className="num mt-2 text-[13px] font-semibold text-ink-2">About {inr(perDay ?? 0)} a day for {days} day{days === 1 ? "" : "s"}</p>
+        </div>
+      )}
+      <div className="flex items-center gap-2 border-t-[1.5px] border-line pt-3 text-[13px] font-semibold">
+        <Flame className="size-4 shrink-0" aria-hidden />
+        {f.healthy_bonus > 0 ? <span>Healthy bonus: <span className="num">{inr(f.healthy_bonus)}</span> every 5 healthy meals in a row</span> : <span className="text-muted">Healthy bonus is off</span>}
+      </div>
     </div>
   );
 }
