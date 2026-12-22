@@ -65,7 +65,7 @@ const INSTAMART: Meal[] = [
 // Stock-up packs last several days, so judge them per serving, not per pack.
 export const healthyItem = (m: Meal) => (m.tags.includes("stock-up") || m.tags.includes("exam") ? m.protein >= 6 : isHealthy(m));
 
-export const DELIVERY_FEE = { food: 25, instamart: 15 } as const;
+export { DELIVERY_FEE } from "./fees";
 
 export type TraceEntry = { server: ServerName; tool: string; args: unknown; resultSummary: string; ms: number };
 

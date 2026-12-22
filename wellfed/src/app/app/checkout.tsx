@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgePercent, Bike, Clock, DoorClosed, Leaf, MapPin } from "lucide-react";
 import { Alert, Food, Sheet, Spinner, VegMark, api } from "@/components/ui";
@@ -66,7 +66,7 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
         <div className="line-clamp-2 min-h-[2.5em] text-sm font-bold leading-tight">{s.name}</div>
         <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><VegMark veg={s.veg} />{eta(s) ? <><Clock className="size-3" aria-hidden />{eta(s)}</> : <span className="truncate">{s.vendor}</span>}</div>
         <div className="flex items-center justify-between">
-          <span className="num font-display text-lg font-extrabold">{inr(s.total)}</span>
+          <span className="num font-display text-lg font-extrabold">{inr(s.total)}<span className="ml-1 font-sans text-[11px] font-semibold text-muted">all-in</span></span>
           {s.healthy && <span className="sticker bg-lime px-1.5 text-[11px]"><Leaf className="size-2.5" aria-hidden />Healthy</span>}
         </div>
         <GateNote g={g} />
@@ -93,7 +93,7 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
         </div>
       </div>
       <button className={primary ? "btn" : "btn-ghost"} disabled={busy} onClick={() => onOrder(s)}>
-        Order · <span className="num">{inr(s.total)}</span>
+        Order · <span className="num">{inr(s.total)}</span> <span className="text-xs font-semibold opacity-70">all-in</span>
       </button>
     </article>
   );
@@ -148,7 +148,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
   async function order(s: Suggestion) {
     setBusy(true); setErr(null);
     try {
-      const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order", s.ticket ? { ticket: s.ticket } : { item_id: s.id });
+      const r = await api<{ eta: number; order_ref: string; bonus: number; balance: number; streak: number }>("/api/order", s.ticket ? { ticket: s.ticket } : { item_id: s.id, expect: s.total });
       clearPicks(); // balances and tickets changed
       setConfirm(null);
       setDone({ s, eta: r.eta, ref: r.order_ref, bonus: r.bonus, balance: r.balance });
@@ -174,10 +174,17 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
             </div>
             <dl className="num grid grid-cols-2 gap-y-2 rounded-2xl border-2 border-ink bg-sunken p-4 text-sm">
               <dt className="text-muted">Item</dt><dd className="text-right font-semibold">{inr(confirm.price)}</dd>
-              <dt className="text-muted">Delivery{confirm.live ? " (est.)" : ""}</dt><dd className="text-right font-semibold">{inr(confirm.fee)}</dd>
+              {(confirm.fees?.lines ?? [{ key: "delivery", label: "Delivery", amount: confirm.fee }]).map((l) => (
+                <Fragment key={l.key}><dt className="text-muted">{l.label}</dt><dd className="text-right font-semibold">{inr(l.amount)}</dd></Fragment>
+              ))}
               <dt className="border-t-2 border-ink pt-2 font-bold">Total</dt><dd className="border-t-2 border-ink pt-2 text-right font-display text-lg font-extrabold">{inr(confirm.total)}</dd>
               <dt className="text-muted">Allowance after</dt><dd className="text-right text-muted">{inr(family.balance - confirm.total)}</dd>
             </dl>
+            {confirm.fees?.nudge && (
+              <p className="rounded-2xl border-2 border-dashed border-ink px-3 py-2 text-sm">
+                <span className="font-semibold">Add <span className="num">{inr(confirm.fees.nudge.more)}</span> more food</span> and the <span className="num">{inr(confirm.fees.nudge.saves)}</span> small-order fee goes away.
+              </p>
+            )}
             <GateNote g={gateCheck(confirm.eta, profile?.curfew)} long />
             {spot
               ? <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><MapPin className="size-4 shrink-0" aria-hidden />Rider meets you at {spot}</p>
@@ -186,7 +193,7 @@ export function useCheckout(family: StudentFamily, onPlaced?: () => void) {
             {confirm.healthy && family.healthy_bonus > 0 && <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Leaf className="size-4 text-ok" aria-hidden />Counts toward your healthy streak bonus.</p>}
             {err && <Alert kind="err">{err}</Alert>}
             <button className="btn w-full" disabled={busy} onClick={() => order(confirm)}>{busy ? <><Spinner /> Placing order…</> : `Pay ${inr(confirm.total)} from allowance`}</button>
-            <p className="text-center text-xs text-subtle">{confirm.live ? "Live Swiggy price · test mode: charged to your allowance, no real Swiggy order is placed" : "Placed through Swiggy · test mode, no real order yet"}</p>
+            <p className="text-center text-xs text-subtle">{confirm.live ? "Live Swiggy price, fees estimated · test mode: charged to your allowance, no real Swiggy order is placed" : "Fees estimated · test mode, no real Swiggy order yet"}</p>
           </div>
         )}
       </Sheet>

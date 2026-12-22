@@ -2,10 +2,13 @@ import "server-only";
 import { generateText, Output, tool, isStepCount } from "ai";
 import { withAI, type Engine } from "./ai";
 import { z } from "zod";
-import { allItems, createMcpSession, DELIVERY_FEE, findItem, healthyItem, type Meal, type TraceEntry } from "./swiggy-mcp";
+import { allItems, createMcpSession, findItem, healthyItem, type Meal, type TraceEntry } from "./swiggy-mcp";
+import { priceFees, type Fees } from "./fees";
 
 export type Suggestion = {
   id: string; name: string; vendor: string; server: Meal["server"]; price: number; fee: number; total: number;
+  // fee is every charge on top of price; fees lists them and says how to skip the small-order fee.
+  fees?: Pick<Fees, "lines" | "nudge">;
   veg: boolean; kcal: number; protein: number; eta: number; healthy: boolean; why: string;
   // Live Swiggy results: nutrition is estimated, eta 0 = unknown, ticket = server-signed price for /api/order.
   live?: boolean; image?: string; rating?: number; ticket?: string; restaurantId?: string;
@@ -20,11 +23,12 @@ export type PlanInput = { request: string; veg: boolean; budget: number; dislike
 const dislikeWords = (d = "") => d.toLowerCase().split(/[,;/]+|\band\b/).map((w) => w.trim()).filter((w) => w.length > 2);
 const disliked = (m: Meal, words: string[]) => words.some((w) => m.name.toLowerCase().includes(w));
 
-const total = (m: Meal) => m.price + DELIVERY_FEE[m.server];
+const total = (m: Meal) => priceFees(m.server, m.price).total;
 
 function toSuggestion(m: Meal, why: string): Suggestion {
+  const f = priceFees(m.server, m.price);
   return {
-    id: m.id, name: m.name, vendor: m.vendor, server: m.server, price: m.price, fee: DELIVERY_FEE[m.server], total: total(m),
+    id: m.id, name: m.name, vendor: m.vendor, server: m.server, price: m.price, fee: f.fee, total: f.total, fees: { lines: f.lines, nudge: f.nudge },
     veg: m.veg, kcal: m.kcal, protein: m.protein, eta: m.eta, healthy: healthyItem(m), why,
   };
 }
@@ -87,8 +91,8 @@ async function aiPick(e: Engine, input: PlanInput) {
     stopWhen: isStepCount(6),
     system:
       "You are WellFed, a friendly meal planner for an Indian hostel student whose parents fund a monthly food allowance. " +
-      "Always call the Swiggy tools first to find real options, then pick up to 3 by their exact id. Rules: price plus delivery " +
-      `(food ₹${DELIVERY_FEE.food}, instamart ₹${DELIVERY_FEE.instamart}) must be within the budget; respect veg-only and dislikes; ` +
+      "Always call the Swiggy tools first to find real options, then pick up to 3 by their exact id. Rules: the price plus fees " +
+      "(delivery, platform fee, and a small-order fee under ₹149 on food) must be within the budget; respect veg-only and dislikes; " +
       "prefer healthy, filling, home-style food unless the student clearly wants a treat; include at least one cheaper option. " +
       "'why' is one short friendly line in Gen-Z-friendly plain English, max 90 characters, no lecturing. 'note' is one short encouraging line.",
     prompt: `Student says: "${input.request || "Mess food was bad, need dinner"}". Veg only: ${input.veg}. Dislikes: ${input.dislikes || "none"}. Budget for this order: ₹${input.budget}.`,

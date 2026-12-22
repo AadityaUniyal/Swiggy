@@ -2,7 +2,8 @@ import "server-only";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { withAI } from "./ai";
-import { allItems, DELIVERY_FEE } from "./swiggy-mcp";
+import { allItems } from "./swiggy-mcp";
+import { priceFees } from "./fees";
 
 // "Mess or order?" The student snaps the mess menu board (or types it). WellFed
 // reads it, scores it, and says whether eating mess is fine, fine with a cheap
@@ -79,7 +80,7 @@ function pickAddon(veg: boolean) {
   const m = allItems()
     .filter((i) => (!veg || i.veg) && i.price <= 150 && (i.protein >= 10 || i.tags.includes("protein")))
     .sort((a, b) => a.price - b.price)[0];
-  return m ? { id: m.id, name: m.name, total: m.price + DELIVERY_FEE[m.server] } : undefined;
+  return m ? { id: m.id, name: m.name, total: priceFees(m.server, m.price).total } : undefined;
 }
 
 export async function analyseMess(input: { text?: string; ocr?: string; image?: { data: string; mediaType: string }; veg: boolean }): Promise<MessResult> {

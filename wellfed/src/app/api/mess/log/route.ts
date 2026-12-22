@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { auth, rpc, fail } from "@/lib/api";
 import { readTicket, signSpend } from "@/lib/sign";
-import { DELIVERY_FEE, findItem, placeOrder } from "@/lib/swiggy-mcp";
+import { findItem, placeOrder } from "@/lib/swiggy-mcp";
+import { priceFees } from "@/lib/fees";
 
 type Ticket = { uid: string; healthy: boolean; score: number; items: string[]; addon_id?: string };
 type Result = { balance: number; bonus: number; streak: number };
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
       eta = order.eta;
       // Charge the add-on first, so a low balance fails before anything is logged.
       const paid = await rpc<Result>(client, "record_signed", signSpend({
-        uid: user.id, kind: "meal", amount: item.price + DELIVERY_FEE[item.server], healthy: null,
+        uid: user.id, kind: "meal", amount: priceFees(item.server, item.price).total, healthy: null,
         details: { title: item.name, vendor: item.vendor, server: item.server, order_ref: order.ref, kcal: item.kcal, protein: item.protein, eta: order.eta, addon_to_mess: true },
       }));
       if (paid.error) return paid.error;

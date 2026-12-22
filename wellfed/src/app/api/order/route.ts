@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { auth, rpc, fail } from "@/lib/api";
 import { readTicket, signSpend } from "@/lib/sign";
-import { DELIVERY_FEE, findItem, healthyItem, placeOrder } from "@/lib/swiggy-mcp";
+import { findItem, healthyItem, placeOrder } from "@/lib/swiggy-mcp";
+import { priceFees } from "@/lib/fees";
 
 type LiveTicket = { uid: string; kind: string; name: string; vendor: string; server: "food" | "instamart"; price: number; fee: number; healthy: boolean; kcal: number; protein: number; eta: number };
 
@@ -13,7 +14,7 @@ type LiveTicket = { uid: string; kind: string; name: string; vendor: string; ser
 export async function POST(req: Request) {
   const { client, user, error } = await auth();
   if (error) return error;
-  const parsed = z.union([z.object({ ticket: z.string().max(4000) }), z.object({ item_id: z.string().max(40) })])
+  const parsed = z.union([z.object({ ticket: z.string().max(4000) }), z.object({ item_id: z.string().max(40), expect: z.number().int().positive().optional() })])
     .safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail("That item isn't available any more.");
 
@@ -31,7 +32,9 @@ export async function POST(req: Request) {
 
   const item = findItem(parsed.data.item_id);
   if (!item) return fail("That item isn't available any more.");
-  const amount = item.price + DELIVERY_FEE[item.server];
+  const amount = priceFees(item.server, item.price).total;
+  // Fees can change between showing the pick and paying (the late-night fee starts at 11 pm).
+  if (parsed.data.expect && parsed.data.expect !== amount) return fail(`The price is now ₹${amount} with fees. Check it and order again.`);
   const order = placeOrder(item);
   const details = { title: item.name, vendor: item.vendor, server: item.server, order_ref: order.ref, kcal: item.kcal, protein: item.protein, eta: item.eta };
   const r = await rpc<{ balance: number; bonus: number; streak: number }>(client, "record_signed",

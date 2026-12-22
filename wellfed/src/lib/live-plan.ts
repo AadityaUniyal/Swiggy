@@ -1,6 +1,6 @@
 import "server-only";
 import { makeTicket } from "./sign";
-import { DELIVERY_FEE } from "./swiggy-mcp";
+import { priceFees } from "./fees";
 import { swiggySession, type SwiggyLink } from "./swiggy-live";
 import type { PlanInput, PlanResult, Suggestion } from "./planner";
 
@@ -95,8 +95,9 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
       if (input.veg && it.isVeg === false) continue;
       seen.add(key);
       const e = estimate(it.name);
+      const f = priceFees("food", price);
       pool.push({
-        id: key, name: dishName(it.name), vendor: it.restaurant_name ?? "Swiggy restaurant", server: "food", price, fee: DELIVERY_FEE.food, total: price + DELIVERY_FEE.food,
+        id: key, name: dishName(it.name), vendor: it.restaurant_name ?? "Swiggy restaurant", server: "food", price, fee: f.fee, total: f.total, fees: { lines: f.lines, nudge: f.nudge },
         veg: it.isVeg ?? false, kcal: e.kcal, protein: e.protein, eta: 0, healthy: e.healthy, why: "",
         image: thumb(it.imageUrl), rating: Number(it.rating) || undefined, live: true, restaurantId: it.restaurant_id != null ? String(it.restaurant_id) : undefined,
         score: (e.healthy ? healthW : 0) + (named.some((w) => it.name.toLowerCase().includes(w)) ? 2 : 0) + (it.isBestseller ? 1 : 0) + (Number(it.rating) || 3.8) - price / 250, shop: String(it.restaurant_id ?? it.restaurant_name),
@@ -112,8 +113,9 @@ export async function planLive(input: PlanInput, link: SwiggyLink, uid: string):
       seen.add(key);
       const name = [p.displayName, v.quantityDescription].filter(Boolean).join(" · ");
       const healthy = GOOD_GROCERY.test(p.displayName.toLowerCase()) && !JUNK.test(p.displayName.toLowerCase());
+      const f = priceFees("instamart", price);
       pool.push({
-        id: key, name, vendor: "Instamart", server: "instamart", price, fee: DELIVERY_FEE.instamart, total: price + DELIVERY_FEE.instamart,
+        id: key, name, vendor: "Instamart", server: "instamart", price, fee: f.fee, total: f.total, fees: { lines: f.lines, nudge: f.nudge },
         why: "", veg, kcal: 0, protein: 0, eta: v.sla?.unit && /min/i.test(v.sla.unit) ? Number(v.sla.value) || 0 : 0, healthy,
         image: thumb(v.imageUrl), live: true, score: (healthy ? healthW : 0) + (named.some((w) => p.displayName.toLowerCase().includes(w)) ? 2 : 0) + 3.8 - price / 250, shop: `im-${(p.brand || p.displayName.split(" ")[0]).toLowerCase()}`,
       });
