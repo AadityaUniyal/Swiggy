@@ -1,5 +1,7 @@
 # Campus Drops: Swiggy Food for Thought 2.0 submission
 
+**Live app:** https://squad-pool-two.vercel.app (protected by Vercel; sign in to Vercel to open it)
+
 | File | What it is |
 |---|---|
 | `prototype/` | Simulated webapp (phone UI + MCP agent trace + ops economics panel) |

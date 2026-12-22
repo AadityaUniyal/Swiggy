@@ -2,6 +2,8 @@
 
 **Parents fund it. Students eat well. Nobody nags.**
 
+**Live app:** https://squad-pool-two.vercel.app (protected by Vercel; sign in to Vercel to open it)
+
 WellFed is a monthly food allowance that parents pay
 for a hostel student to spend on Swiggy, plus a weekly check-in for parents that respects the student's privacy.
 
