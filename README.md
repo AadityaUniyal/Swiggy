@@ -1,49 +1,60 @@
-# Campus Drops: Swiggy Food for Thought 2.0 submission
+# WellFed
+
+**Parents fund it. Students eat well. Nobody nags.**
 
 **Live app:** https://squad-pool-two.vercel.app (protected by Vercel; sign in to Vercel to open it)
 
-| File | What it is |
-|---|---|
-| `prototype/` | Simulated webapp (phone UI + MCP agent trace + ops economics panel) |
-| `BUSINESS_CASE.md` | 5-slide outline. Fill the `[FILL]` gaps with your own research, then design it as a PDF |
-| `RESEARCH_KIT.md` | Survey, interview script and gate-observation sheet to run tonight |
+WellFed is a monthly food allowance that a parent pays for a hostel or PG student to spend on Swiggy. The student
+always knows what's safe to spend today, checks the mess before skipping it, and orders proper meals. The parent gets
+a weekly summary of meals and money left, never the order list.
 
-## Run the prototype
+Built for **Swiggy Food for Thought 2.0** (Round 1, December 2026) by a team at Graphic Era, Dehradun.
+
+## What it does
+
+**For the student**
+- **Safe to spend today.** The month's allowance is spread over the days left, so there's still money on the 28th.
+- **Mess or order?** Type or photograph the mess menu. WellFed scores it and says eat, eat with a cheap protein
+  add-on, or skip and order.
+- **Picks under budget.** Three meals inside today's safe amount, by mood ("mess was bad", "gym day", "exam night"),
+  live from Swiggy through the Swiggy MCP tools.
+- **Top-up requests.** Ask for more with a reason before the money runs out. No awkward calls.
+- **Privacy controls.** The student chooses which numbers the parent can see.
+
+**For the parent**
+- **Pay once a month,** plus top-ups and treats.
+- **Sunday summary:** meals eaten, healthy share, streak and money left. No dishes, restaurants or locations.
+- **Healthy streak bonus:** the parent sets an amount that's paid automatically after 5 healthy meals in a row.
+- **One-tap approvals** for top-up requests.
+
+Changes show up on both phones in real time.
+
+## Repository
+
+| Path | What it is |
+| --- | --- |
+| [`wellfed/`](wellfed/) | The app: Next.js 16 on Vercel, Supabase Auth and Postgres, Swiggy MCP. Setup and architecture are in [`wellfed/README.md`](wellfed/README.md). |
+| [`wellfed/supabase/migrations/`](wellfed/supabase/migrations/) | Database schema, row-level security, signed spending RPCs and realtime triggers |
+| [`WHAT_SWIGGY_WANTS.md`](WHAT_SWIGGY_WANTS.md) | Notes on Swiggy's public statements that shaped the idea |
+| [`PROBLEM_DISCOVERY.md`](PROBLEM_DISCOVERY.md) | Desk research on unsolved food problems for college students |
+| `prototype/`, `BUSINESS_CASE.md`, `RESEARCH_KIT.md` | An earlier concept (Campus Drops, batched hostel-gate delivery) that we dropped in favour of WellFed. Kept for history. |
+
+## Run it locally
 
 ```powershell
-python -m http.server 5173 --bind 127.0.0.1 --directory prototype
+cd wellfed
+npm install
+npm run dev
 ```
 
-Then open http://127.0.0.1:5173. It needs a local server because the browser won't load the script files when you
-double-click `index.html`.
+Then open http://localhost:3000. The environment variables are listed in [`wellfed/README.md`](wellfed/README.md).
+Never commit `.env` files.
 
-## MCP
+## Status
 
-`prototype/mcp.js` is a **mock** adapter. The AI assistant calls tools the way an agent calls MCP server tools.
-Before submitting:
+WellFed runs in **test mode**. Payments use test references, and orders are not placed with Swiggy. Live Swiggy
+search works on a local machine after signing in to Swiggy; the deployed site falls back to a demo menu until Swiggy
+approves its sign-in redirect.
 
-- If you have access to the Swiggy MCP server, swap `callTool()` for the real client and use Swiggy's real tool names.
-- If you don't, say clearly in the video that the MCP layer is simulated, and name which Swiggy MCP capabilities it
-  would call.
-
-## Video script (≈2.5 min, record at a laptop-width window)
-
-1. **0:00 Problem (20s).** "Last night at Gate B we counted `[n]` riders in 20 minutes. Students waited `[x]` min and
-   paid ₹35 for a ₹90 paratha."
-2. **0:20 Drops tab (30s).** Show the 10:30 PM slot, the shared fee ₹15 → "4 more unlock ₹9", then tap
-   **Invite roommates** and watch the fee drop.
-3. **0:50 Ask AI (40s).** Tap "Mess was bad, ₹150, something spicy". Point at the left panel: the MCP calls
-   `get_slot_quote` and `search_dishes` only return dishes that can be ready for the batch pickup (biryani is excluded
-   for 10:30).
-4. **1:30 Checkout + tracking (30s).** Show the savings line, place the order, then the tracker: "5 rider trips instead
-   of 25" and the pickup code.
-5. **2:00 Ops panel (30s).** Show delivery cost per order going from ₹45 to ₹15 and the honest net per order. End
-   with: "batching funds the discount, and the growth comes from new student orders."
-
-Upload as **Unlisted** (YouTube) or as a link-shared Drive file. The rules forbid posting the prototype publicly
-without Swiggy's approval.
-
-## Note on data
-
-Restaurant names, prices and slot counts are demo data. Cost figures in the ops panel are illustrative assumptions,
-not Swiggy data.
+This repository is private. Please don't share the app or code publicly without Swiggy's approval, as the challenge
+rules require.

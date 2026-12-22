@@ -36,9 +36,12 @@ for a hostel student to spend on Swiggy, plus a weekly check-in for parents that
 - **AI** (AI SDK 7), tried in order: Groq (`llama-3.3-70b-versatile`) → Gemini (`gemini-2.5-flash`, also reads menu
   photos) → Vercel AI Gateway → a built-in rules engine. Every AI pick is re-checked on the server against the
   catalogue, budget, veg-only and dislikes, so the app works fully with no AI key at all.
-- **Swiggy MCP**: `src/lib/swiggy-mcp.ts` uses the real tool names (`search_menu`, `update_food_cart`,
-  `place_food_order`, `search_products`, `checkout`). The live servers are invite-only, so it runs a local stub with
-  fictional restaurants and prices. Swapping in a real MCP client changes only that file.
+- **Swiggy MCP**: `src/lib/swiggy-live.ts` connects to Swiggy's MCP servers after the student signs in to Swiggy
+  (OAuth 2.1 with PKCE). It calls read-only tools only (`get_addresses`, `search_menu`, `search_products`,
+  `fetch_food_coupons`); no cart or order tool is ever called. This works on localhost now; the deployed site needs
+  Swiggy to approve its redirect URL. Without a Swiggy link, `src/lib/swiggy-mcp.ts` serves a demo catalogue.
+- **Realtime**: database triggers send a private ping to each family member (`0006_realtime.sql`), so both phones
+  refresh within a second or two of any change.
 
 ## Run locally
 
@@ -63,5 +66,5 @@ npm run dev
 WellFed runs in **test mode**:
 
 - Payments use test references (`DEMO-UPI-…`). Going live means crediting the ledger only after a UPI gateway webhook confirms.
-- Orders go through the local Swiggy MCP stub with sample restaurants, prices and nutrition. Going live means Swiggy MCP
-  access and a reserve → place order → release-on-failure flow.
+- Orders are recorded against the allowance in test mode and are not placed with Swiggy. Going live means Swiggy
+  approval for ordering and a reserve → place order → release-on-failure flow.
