@@ -50,10 +50,10 @@ async function readBoard(image: string, onProgress: (p: number) => void) {
   finally { onRead = null; }
 }
 
-const VERDICT: Record<Result["verdict"], { title: string; sub: string; bg: string; ring: string; icon: typeof CircleCheck }> = {
-  eat: { title: "Eat at the mess", sub: "Good plate. Save your allowance tonight.", bg: "bg-lime", ring: "var(--color-lime)", icon: CircleCheck },
-  eat_plus: { title: "Mess + a small add-on", sub: "Fine base, a bit light. Add some protein.", bg: "bg-sun", ring: "var(--color-sun)", icon: CirclePlus },
-  skip: { title: "Skip it tonight", sub: "Not much nutrition here. Order something decent.", bg: "bg-pink", ring: "var(--color-pink)", icon: CircleX },
+const VERDICT: Record<Result["verdict"], { title: string; bg: string; ring: string; icon: typeof CircleCheck }> = {
+  eat: { title: "Eat at the mess", bg: "bg-lime", ring: "var(--color-lime)", icon: CircleCheck },
+  eat_plus: { title: "Mess + a small add-on", bg: "bg-sun", ring: "var(--color-sun)", icon: CirclePlus },
+  skip: { title: "Skip it tonight", bg: "bg-pink", ring: "var(--color-pink)", icon: CircleX },
 };
 const EXAMPLES = ["Rajma, rice, salad, curd", "Dal, roti, rice, bhindi", "Puri, aloo sabzi, halwa"];
 
@@ -131,7 +131,7 @@ export default function MessCheck() {
             <div className="min-w-0">
               <div className="eyebrow text-ink">Tonight&apos;s mess</div>
               <div className="mt-1 font-display text-2xl font-extrabold leading-tight tracking-tight">{unread ? "Couldn't read it" : v.title}</div>
-              <p className="mt-0.5 text-sm font-semibold text-ink-2">{unread ? "Type the menu instead, it takes 5 seconds." : v.sub}</p>
+              {unread && <p className="mt-0.5 text-sm font-semibold text-ink-2">Type the menu instead.</p>}
             </div>
           </div>
 
@@ -240,7 +240,7 @@ export default function MessCheck() {
         <Food src={ART.mess} size={48} tone="sky" />
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-bold">Already ate at the mess?</span>
-          <span className="block text-[13px] text-muted">{busy === "log" ? "Logging…" : "Log it in one tap. It costs ₹0."}</span>
+          <span className="block text-[13px] text-muted">{busy === "log" ? "Logging…" : "Log it · ₹0"}</span>
         </span>
       </button>
     </div>

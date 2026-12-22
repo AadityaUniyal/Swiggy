@@ -19,7 +19,7 @@ function Order() {
   if (!me.family) return null;
   return (
     <div className="grid grid-cols-1 gap-5">
-      <PageHeader title="Hungry?" sub="Picks from Swiggy Food and Instamart that fit your budget and your body." />
+      <PageHeader title="Hungry?" />
       <OrderFood key={mood?.key} profile={me.profile} family={me.family} initialMood={mood} />
     </div>
   );

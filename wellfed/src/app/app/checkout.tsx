@@ -67,7 +67,6 @@ export function PickCard({ s, i = 0, onOrder, busy, compact, primary }: {
           </div>
         </div>
       </div>
-      <p className="text-[13px] leading-relaxed text-ink-2">{s.why}</p>
       <button className={primary ? "btn" : "btn-ghost"} disabled={busy} onClick={() => onOrder(s)}>
         Order · <span className="num">{inr(s.total)}</span>
       </button>

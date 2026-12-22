@@ -102,10 +102,11 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
           <Leaf className="size-3.5" aria-hidden />Veg only
         </button>
       </div>
-      <p className="-mt-2 text-xs text-muted">
-        {perDay > 0 ? <>Safe to spend today: <b className="num text-ink">{inr(perDay)}</b>. {q.budget > perDay ? "This budget goes over it, fine once in a while." : ""}</>
-          : "You've used today's safe amount. Ordering now borrows from the rest of the month."}
-      </p>
+      {(perDay === 0 || q.budget > perDay) && (
+        <p className="-mt-2 text-xs font-semibold text-muted">
+          {perDay > 0 ? <>Above today&apos;s safe <span className="num">{inr(perDay)}</span></> : "Today's safe amount is used"}
+        </p>
+      )}
 
       <section className="grid grid-cols-1 gap-3" aria-busy={loading}>
         <div className="flex items-baseline justify-between gap-3 px-1">
@@ -117,7 +118,6 @@ export default function OrderFood({ profile, family, initialMood }: { profile: P
         {plan && (
           <div className={`grid grid-cols-1 gap-3 transition-opacity ${loading ? "opacity-50" : ""}`}>
             {plan.notice && <Alert kind="info">{plan.notice}</Alert>}
-            {plan.note && <p className="px-1 text-[15px] text-ink-2">{plan.note}</p>}
             {plan.suggestions.length === 0 && <Alert kind="info">Nothing fits under {inr(q.budget)}. Try a higher budget.</Alert>}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {plan.suggestions.map((s, i) => <PickCard key={s.id} s={s} i={i} primary={i === 0} busy={checkout.busy} onOrder={checkout.start} />)}
