@@ -21,6 +21,8 @@ export async function POST(request: NextRequest) {
   if (!email || !password) return back("demo");
 
   const client = await supa();
+  // A fresh demo for each new visitor: resets the shared family if nobody has used it for 30 minutes.
+  await client.rpc("demo_refresh");
   await client.auth.signOut({ scope: "local" });
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) return back("demo");
